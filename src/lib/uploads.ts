@@ -11,3 +11,16 @@ export async function uploadImage(file: File, folder: string): Promise<{ url: st
   if (e2 || !data) throw new Error("Не удалось получить ссылку на изображение.");
   return { url: data.signedUrl, width: img.width, height: img.height };
 }
+
+/** Visitor's own image (avatar, interior photo) in their private folder of the artworks bucket. */
+export async function uploadUserImage(file: File, kind: "avatar" | "interior"): Promise<{ path: string; url: string }> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Войдите в личный кабинет.");
+  const img = await optimizeImage(file);
+  const path = `users/${u.user.id}/${kind}-${Date.now()}.${img.ext}`;
+  const { error } = await supabase.storage.from("artworks").upload(path, img.blob, { contentType: img.type, cacheControl: "31536000" });
+  if (error) throw new Error("Не удалось загрузить изображение.");
+  const { data, error: e2 } = await supabase.storage.from("artworks").createSignedUrl(path, 60 * 60 * 24 * 365 * 50);
+  if (e2 || !data) throw new Error("Не удалось получить ссылку на изображение.");
+  return { path, url: data.signedUrl };
+}

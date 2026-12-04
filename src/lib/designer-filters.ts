@@ -18,3 +18,11 @@ export const COLOR_OPTIONS = [
   { key: "blue", ru: "Синие", en: "Blue", swatch: "bg-art-blue" }, { key: "violet", ru: "Фиолетовые", en: "Violet", swatch: "bg-art-violet" },
   { key: "pink", ru: "Розовые", en: "Pink", swatch: "bg-art-pink" }, { key: "neutral", ru: "Нейтральные", en: "Neutral", swatch: "bg-art-neutral" },
 ] as const;
+
+import palette from "@/data/artwork-colors.json";
+/** A work matches when it carries at least one of the chosen dominant colours. */
+export function matchesColors(id: string, colors: readonly string[]) {
+  if (!colors.length) return true;
+  const own = (palette as Record<string, string[]>)[id];
+  return !!own && colors.some((c) => own.includes(c));
+}
