@@ -1,3 +1,7 @@
+import { db, type SavedInterior } from "@/lib/extra-db";
+import { uploadUserImage } from "@/lib/uploads";
+import { useIdentity } from "@/hooks/use-identity";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ImagePlus, Move, RotateCcw, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,8 +11,11 @@ import { calibrationScale } from "@/lib/designer-filters";
 import type { Artwork, Lang } from "@/lib/artworks";
 
 type Point = { x: number; y: number };
-export function CustomRoom({ work, lang }: { work: Artwork; lang: Lang }) {
+export function CustomRoom({ work, lang, saved }: { work: Artwork; lang: Lang; saved?: SavedInterior & { url: string } }) {
   const ru = lang === "ru";
+  const user = useIdentity(); const qc = useQueryClient();
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false); const [busy, setBusy] = useState(false); const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [ratio, setRatio] = useState(1.5);
   const [cm, setCm] = useState("300");
@@ -21,6 +28,25 @@ export function CustomRoom({ work, lang }: { work: Artwork; lang: Lang }) {
   const stage = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1);
   const dimensions = artworkSizeCm(work);
+  useEffect(() => {
+    if (!saved) return;
+    setPhoto(saved.url); setCm(String(saved.reference_cm)); setPoints([{ x: saved.ax, y: saved.ay }, { x: saved.bx, y: saved.by }]); setMarking(false);
+  }, [saved]);
+  const choose = (f: File | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/") || f.size > 20 * 1024 * 1024) { setError(ru ? "Выберите изображение до 20 МБ." : "Choose an image under 20 MB."); return; }
+    setError(""); setNote(""); setFile(f); setPhoto(URL.createObjectURL(f)); setPoints([]); setMarking(true);
+  };
+  const save = async () => {
+    const a = points[0], b = points[1]; if (!file || !user || !a || !b || Number(cm) <= 0) return;
+    setBusy(true); setError("");
+    try {
+      const uploaded = await uploadUserImage(file, "interior");
+      const { error } = await db.from("saved_interiors").insert({ user_id: user.id, title: file.name.replace(/\.[^.]+$/, ""), photo_path: uploaded.path, reference_cm: Number(cm), ax: a.x, ay: a.y, bx: b.x, by: b.y });
+      if (error) throw new Error(ru ? "Не удалось сохранить интерьер. Проверьте настройку базы." : "Could not save the room.");
+      setNote(ru ? "Интерьер сохранён в личном кабинете" : "Room saved to your account"); setFile(null); void qc.invalidateQueries({ queryKey: ["saved-interiors"] });
+    } catch (x) { setError(x instanceof Error ? x.message : "Не удалось сохранить."); } finally { setBusy(false); }
+  };
   useEffect(() => { if (!photo) return; return () => URL.revokeObjectURL(photo); }, [photo]);
   useEffect(() => {
     const el = stage.current; if (!el) return;
@@ -33,14 +59,10 @@ export function CustomRoom({ work, lang }: { work: Artwork; lang: Lang }) {
     const box = stage.current?.getBoundingClientRect();
     return box ? { x: Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)), y: Math.max(0, Math.min(1, (e.clientY - box.top) / box.height)) } : position;
   };
-  return <div className="flex w-full max-w-5xl flex-col gap-3">
+  return <div role="region" aria-label={ru ? "Загрузка интерьера" : "Room upload"} onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDragging(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setDragging(false); choose(e.dataTransfer.files[0]); }} className={`flex w-full max-w-5xl flex-col gap-3 ${dragging ? "outline-2 outline-dashed outline-primary" : ""}`}>
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap">
       <Button variant="outline" size="sm" onClick={() => input.current?.click()}><ImagePlus />{ru ? "Загрузить фото" : "Upload photo"}</Button>
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => {
-        const file = e.target.files?.[0]; if (!file) return;
-        if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) { setError(ru ? "Выберите изображение до 20 МБ." : "Choose an image under 20 MB."); return; }
-        setError(""); setPhoto(URL.createObjectURL(file)); setPoints([]); setMarking(true);
-      }} />
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
       <span className="min-w-0 text-xs opacity-60">{ru ? "Фото остаётся на вашем устройстве" : "Photo stays on your device"}</span>
     </div>
     {photo && <>
@@ -63,6 +85,8 @@ export function CustomRoom({ work, lang }: { work: Artwork; lang: Lang }) {
       {!work.size.trim() && <p className="text-xs text-destructive">{ru ? "Размер работы не указан: используется условный размер 60 см." : "Artwork size unknown: using an estimated 60 cm size."}</p>}
     </>}
     {!photo && <div className="grid min-h-48 place-items-center border border-dashed border-current/30"><ImagePlus className="size-10 opacity-40" /></div>}
+    {photo && user && file && <Button variant="outline" size="sm" disabled={busy || !scale} onClick={() => void save()}>{ru ? "Сохранить в Мой интерьер" : "Save to My interiors"}</Button>}
+    {note && <p role="status" className="text-xs text-primary">{note}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
 }

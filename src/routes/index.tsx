@@ -1,3 +1,8 @@
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { DesignerFilters } from "@/components/designer-filters";
+import { EMPTY_SIZE, matchesColors, matchesDimensions } from "@/lib/designer-filters";
+import { newestFirst } from "@/lib/catalogue-sort";
 import { matchesYear, yearOptions } from "@/lib/year-filter";
 import { NotificationBell } from "@/components/notification-bell";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -43,7 +48,7 @@ export const Route = createFileRoute("/")({
     { property: "og:description", content: "Полная коллекция живописи, пейзажей, графики и цифровых работ Юлии Просецкой." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
-  ], links: [{ rel: "canonical", href: "https://prosetskaya.ru/" }], scripts: [{ type: "application/ld+json", children: JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"Галерея Юлии Просецкой","url":"https://prosetskaya.ru/","inLanguage":["ru","en"]}) }, { type: "application/ld+json", children: JSON.stringify({"@context":"https://schema.org","@type":"Person","name":"Юлия Просецкая","alternateName":"Yulia Prosetskaya","jobTitle":"Художник","url":"https://prosetskaya.ru/","email":"mailto:prosetskaya.juliya@gmail.com","sameAs":["https://t.me/yuliya_prosetskaya","https://www.instagram.com/yulia_prosetskaya/"]}) }] }),
+  ], links: [{ rel: "canonical", href: "https://prosetskaya.ru/" }], scripts: [{ type: "application/ld+json", children: JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"Галерея Юлии Просецкой","url":"https://prosetskaya.ru/","inLanguage":["ru","en"]}) }, { type: "application/ld+json", children: JSON.stringify({"@context":"https://schema.org","@type":"Person","name":"Юлия Просецкая","alternateName":"Yulia Prosetskaya","jobTitle":"Художник","url":"https://prosetskaya.ru/","email":"mailto:prosetskaya.juliya@gmail.com","sameAs":["https://t.me/Pro_yuliaaa","https://www.instagram.com/yulia_prosetskaya/"]}) }] }),
   component: Index,
 });
 
@@ -74,12 +79,14 @@ function Index() {
   const [style, setStyle] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const PAGE = 24;
-  const mainWorks = artworks.filter((w) => !isProjectWork(w));
+  const [size, setSize] = useState(EMPTY_SIZE);
+  const [colors, setColors] = useState<string[]>([]);
+  const mainWorks = newestFirst(artworks.filter((w) => !isProjectWork(w)));
   const genreTerms = shop?.genres ?? resolveTerms([], genreDefaults);
   const styleTerms = shop?.styles ?? resolveTerms([], styleDefaults);
   const genreOptions = genreTerms.filter((g) => !g.hidden && mainWorks.some((w) => w.genre === g.key));
   const styleOptions = styleTerms.filter((g) => !g.hidden && mainWorks.some((w) => w.style === g.key));
-  const filtered = searchWorks(filterByTaxonomy(mainWorks.filter((w) => matchesYear(w, years)), genre, shop?.showStyleFilter === false ? [] : style), query);
+  const filtered = searchWorks(filterByTaxonomy(mainWorks.filter((w) => matchesYear(w, years) && matchesDimensions(w, size) && matchesColors(w.id, colors)), genre, shop?.showStyleFilter === false ? [] : style), query);
   const pageWorks = pageSlice(filtered, page, PAGE);
   const featured = featuredWorks[featuredIndex];
   const left = artworks.find((work) => work.id === "anniversary-bouquet");
@@ -108,6 +115,8 @@ function Index() {
     return () => window.clearInterval(timer);
   }, [viewerIndex, menuOpen]);
 
+  useEffect(() => { const id = sessionStorage.getItem("purchase-work"); if (id) { sessionStorage.removeItem("purchase-work"); setBuyId(id); } }, []);
+
   const openWork = (id: string) => {
     const index = filtered.findIndex((work) => work.id === id);
     if (index >= 0) setViewerIndex(index);
@@ -127,27 +136,16 @@ function Index() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       {ready && <div className="preloader pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background text-foreground md:gap-5" aria-hidden="true"><ArtistMark kind="signature" className="animate-reveal h-16 w-60 max-w-[70%] md:h-24 md:w-[22rem]" alt="" /><p className="animate-reveal px-5 text-center font-sans text-xl font-medium uppercase tracking-[0.14em] md:text-3xl">{t.name}</p><p className="animate-reveal text-[10px] uppercase tracking-[0.35em] text-primary md:text-xs">{t.signature}</p></div>}
-      <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <div className="gallery-shell flex h-[76px] items-center justify-between gap-4">
-          <a href="#top" onClick={(e) => { e.preventDefault(); smoothTo(0); }} className="flex min-w-0 items-center gap-3" aria-label={t.name}><ArtistMark className="h-14 w-10 shrink-0" alt="" /><span className="hidden border-l border-border pl-3 text-[10px] leading-4 sm:block">{t.gallery}<br />{t.location}</span></a>
-          <nav className="hidden items-center gap-8 lg:flex" aria-label={t.menu}>{navLinks.map((link) => <Button key={link.href} asChild variant="editorial" className="h-auto p-0 text-xs"><a href={link.href} onClick={(e) => { e.preventDefault(); scrollToSection(link.href); }}>{link.label}</a></Button>)}</nav>
-          <div className="flex items-center gap-2">
-            <NotificationBell /><Button asChild variant="editorial" className="h-9 gap-2 px-3 text-[11px] font-semibold uppercase"><Link to="/account" aria-label={lang === "ru" ? "Личный кабинет" : "Account"}><User className="size-4" /><span className="hidden sm:inline">{lang === "ru" ? "Кабинет" : "Account"}</span></Link></Button>
-            <Button variant="editorial" onClick={() => setLang(lang === "ru" ? "en" : "ru")} aria-label={t.language} title={t.language} className="h-9 px-2 text-[11px] font-semibold uppercase">{lang}<span className="text-muted-foreground">/</span>{lang === "ru" ? "en" : "ru"}</Button>
-            <Button variant="editorial" size="icon" onClick={() => setDark(!dark)} aria-label={t.theme} title={t.theme}>{dark ? <Sun /> : <Moon />}</Button>
-            <Button variant="editorial" size="icon" onClick={() => setMenuOpen(true)} aria-label={t.menu} title={t.menu} className="lg:hidden"><Menu /></Button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader lang={lang} dark={dark} setLang={setLang} setDark={setDark} />
 
       <section id="top" className="gallery-shell pb-4 pt-6 md:pb-8 md:pt-10">
         <div className="mb-5 flex items-center justify-between text-[10px] uppercase text-muted-foreground"><span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" />{t.gallery}</span><span>{t.location}</span></div>
-        <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
-          <h1 className="artist-title font-sans"><span className="block">{t.firstName}</span><span>{t.lastName}<span className="text-primary">.</span></span></h1>
-          <div className="pb-2 md:max-w-[220px] md:text-right"><p className="text-sm leading-6">{t.intro}</p><Button asChild variant="editorial" className="mt-3 h-auto p-0 text-[10px] uppercase"><a href="#works" onClick={(e) => { e.preventDefault(); scrollToSection("#works"); }}>{t.allWorks}<ArrowDown className="ml-2" /></a></Button></div>
+        <div className="flex flex-col items-start justify-between gap-4">
+          <h1 className="artist-title font-display"><span>{t.firstName}</span>{" "}<span>{t.lastName}<span className="text-primary">.</span></span></h1>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3"><p className="text-sm leading-6">{t.intro}</p><Button asChild variant="editorial" className="group h-auto gap-4 border-b border-primary px-0 py-2 text-xs uppercase"><a href="#works" onClick={(e) => { e.preventDefault(); scrollToSection("#works"); }}>{t.allWorks}<ArrowDown className="size-4 transition-transform group-hover:translate-y-1" /></a></Button></div>
         </div>
 
-        <div className="mt-6 grid grid-cols-[1fr_2fr_1fr] items-center gap-5 md:mt-10 md:grid-cols-[1fr_1.65fr_1fr] md:gap-14">
+        <div className="mt-6 grid grid-cols-[1fr_2fr_1fr] items-center gap-5 md:mt-6 md:grid-cols-[1fr_1.65fr_1fr] md:gap-14">
           <div className="hidden sm:block">{left && <Button variant="artwork" className="block w-full cursor-zoom-in" onClick={() => openWork(left.id)} aria-label={`${t.view}: ${left[lang]}`}><img className="featured-side" src={left.image} alt={left[lang]} /></Button>}<p className="mt-4 text-[10px] text-muted-foreground">01 / {t.categories.painting}</p></div>
           <div className="col-span-3 sm:col-span-1">
             {featured && <Button variant="artwork" className="featured-stage relative block w-full cursor-zoom-in" onClick={() => openWork(featured.id)} aria-label={`${t.view}: ${featured[lang]}`}>
@@ -163,12 +161,12 @@ function Index() {
         </div>
       </section>
 
-      <section id="works" className="gallery-shell pb-12 pt-4 md:pb-16 md:pt-6">
+      <section id="works" className="gallery-shell pb-7 pt-3 md:pb-9 md:pt-4">
         <NewsStrip lang={lang} />
         <SectionMarker number="01">{t.collection}</SectionMarker>
         <div className="flex items-end justify-between gap-6"><div><h2 className="section-heading font-display">{t.allWorks}<span className="ml-3 align-top font-sans text-sm text-primary">({String(filtered.length).padStart(2, "0")})</span></h2></div><div className="flex items-end gap-6"><p className="hidden max-w-60 text-xs leading-6 text-muted-foreground md:block">{t.artistNote}</p></div></div>
         <div className={`mt-5 grid gap-y-8 ${shop?.collectionMenuPosition === "left" ? "lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-9" : ""}`}>
-        <CollectionFilters position={shop?.collectionMenuPosition ?? "top"} lang={lang} genreTerms={genreOptions} styleTerms={shop?.showStyleFilter === false ? null : styleOptions} genre={genre} style={style} onGenre={(v) => { setGenre(v); setPage(1); }} onStyle={(v) => { setStyle(v); setPage(1); }} query={query} onQuery={(q) => { setQuery(q); setPage(1); }} years={yearOptions(mainWorks)} selectedYears={years} onYears={(v) => { setYears(v); setPage(1); }} extra={<Button asChild variant="default" className="h-9 shrink-0 rounded-full px-4 text-xs" title={lang === "ru" ? "Виртуальная выставка" : "Virtual exhibition"}><Link to="/exhibition" onClick={() => { const ready = genre.length + style.length + years.length > 0; sessionStorage.setItem("prosetskaya-exhibition", JSON.stringify(ready ? filtered.map((w) => w.id) : [])); const names = (["ru", "en"] as const).map((l) => [...genreTerms.filter((t) => genre.includes(t.key)), ...styleTerms.filter((t) => style.includes(t.key))].map((t) => t[l]).join(" · ")); sessionStorage.setItem("prosetskaya-exhibition-name", JSON.stringify(names)); }}><Box /><span className="hidden sm:inline">{lang === "ru" ? "Виртуальная выставка" : "Virtual exhibition"}</span><span className="sm:hidden">{lang === "ru" ? "Выставка" : "Exhibition"}</span></Link></Button>} />
+        <CollectionFilters position={shop?.collectionMenuPosition ?? "top"} lang={lang} genreTerms={genreOptions} styleTerms={shop?.showStyleFilter === false ? null : styleOptions} genre={genre} style={style} onGenre={(v) => { setGenre(v); setPage(1); }} onStyle={(v) => { setStyle(v); setPage(1); }} query={query} onQuery={(q) => { setQuery(q); setPage(1); }} years={yearOptions(mainWorks)} selectedYears={years} onYears={(v) => { setYears(v); setPage(1); }} extra={<><DesignerFilters size={size} onSize={(v) => { setSize(v); setPage(1); }} colors={colors} onColors={(v) => { setColors(v); setPage(1); }} lang={lang} /><Button asChild variant="default" className="h-9 shrink-0 rounded-full px-4 text-xs" title={lang === "ru" ? "Виртуальная выставка" : "Virtual exhibition"}><Link to="/exhibition" onClick={() => { const ready = genre.length + style.length + years.length > 0; sessionStorage.setItem("prosetskaya-exhibition", JSON.stringify(ready ? filtered.map((w) => w.id) : [])); const names = (["ru", "en"] as const).map((l) => [...genreTerms.filter((t) => genre.includes(t.key)), ...styleTerms.filter((t) => style.includes(t.key))].map((t) => t[l]).join(" · ")); sessionStorage.setItem("prosetskaya-exhibition-name", JSON.stringify(names)); }}><Box /><span className="hidden sm:inline">{lang === "ru" ? "Виртуальная выставка" : "Virtual exhibition"}</span></Link></Button></>} />
         <div className={`grid min-w-0 grid-cols-1 gap-x-9 gap-y-10 sm:grid-cols-2 ${shop?.collectionMenuPosition === "left" ? "2xl:grid-cols-3" : "lg:grid-cols-3"}`}>
           {pageWorks.length === 0 && <p className="col-span-full py-16 text-center text-sm text-muted-foreground">{lang === "ru" ? "Ничего не найдено" : "Nothing found"}</p>}
           {pageWorks.map((work) => <article key={work.id} className="gallery-column min-w-0">
@@ -185,13 +183,13 @@ function Index() {
         </div>
       </section>
 
-      <section id="projects" className="gallery-shell border-t border-border py-10 md:py-16">
+      <section id="projects" className="gallery-shell border-t border-border py-5 md:py-7">
         <SectionMarker number="02">{b.projectsLabel}</SectionMarker>
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><h2 className="section-heading font-display">{b.projectsLabel}<span className="ml-3 align-top font-sans text-sm text-primary">({projects.length})</span></h2><ExpandableText text={projectIntro[lang]} lang={lang} className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground" /></div><div className="flex shrink-0 flex-wrap gap-5"><Button asChild variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs"><Link to="/projects">{lang === "ru" ? "Все спецпроекты" : "All special projects"}<ArrowUpRight /></Link></Button><ContactDialog lang={lang} topics><Button variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs">{lang === "ru" ? "Предложить проект" : "Propose a project"}<ArrowUpRight /></Button></ContactDialog></div></div>
         <ProjectCatalogue projects={featuredProjects} works={artworks} lang={lang} />
       </section>
 
-      <section id="about" className="border-t border-border py-10 md:py-16">
+      <section id="about" className="border-t border-border py-5 md:py-7">
         <SectionMarker number="03" fullWidth>{t.about}</SectionMarker>
         <div className="gallery-shell grid gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-20">
           <div><h2 className="section-heading font-display">{t.name}</h2><figure className="mt-9 max-w-80"><img src={portraitAsset.url} alt={t.portrait} loading="lazy" className="aspect-[4/5] w-full object-cover" /><figcaption className="mt-3 text-[10px] text-muted-foreground">{t.portrait} · {t.location}</figcaption></figure></div>
@@ -203,33 +201,7 @@ function Index() {
         </div>
       </section>
 
-      <footer id="contact" className="bg-footer text-footer-foreground">
-        <div className="gallery-shell pb-7 pt-10 md:pt-14">
-          <SectionMarker number="04" inverse>{t.contact}</SectionMarker>
-          <div className="grid gap-12 md:grid-cols-[1.2fr_1fr]"><div><h2 className="section-heading font-display">{t.enquiryTitle}</h2><p className="mt-5 max-w-xs text-xs leading-6 opacity-60">{t.enquiryText}</p><ContactDialog lang={lang}><button type="button" className="mt-7 inline-flex items-center gap-8 border-b border-footer-foreground/50 pb-2 text-sm">{t.write}<ArrowUpRight className="size-4" /></button></ContactDialog></div>
-            <div className="space-y-6 md:pt-9"><a href={`mailto:${artist.email}`} className="block break-all text-lg md:text-xl">{artist.email}</a><a href={artist.phoneHref} className="block text-lg">{artist.phone}</a><p className="text-xs opacity-60">{t.address}</p><div className="flex flex-wrap gap-7 pt-4 text-xs"><a href={artist.telegram} target="_blank" rel="noreferrer" className="flex items-center gap-1">Telegram<ArrowUpRight className="size-3" /></a><a href={artist.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-1">Instagram<ArrowUpRight className="size-3" /></a><a href={artist.whatsapp} target="_blank" rel="noreferrer" className="flex items-center gap-1">WhatsApp<ArrowUpRight className="size-3" /></a></div></div>
-          </div>
-          <div className="mt-12"><SubscribeForm lang={lang} /></div>
-          <div className="mt-10 border-t border-footer-foreground/20">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-5">
-              <nav aria-label={lang === "ru" ? "Информация" : "Information"} className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-1 text-xs leading-6 text-footer-foreground/85 sm:flex sm:flex-wrap sm:gap-x-8">
-                <Link to="/buy" className="py-1 hover:text-footer-foreground">{lang === "ru" ? "Как купить" : "How to buy"}</Link>
-                <Link to="/delivery" className="py-1 hover:text-footer-foreground">{lang === "ru" ? "Доставка" : "Delivery"}</Link>
-                <Link to="/requisites" className="py-1 hover:text-footer-foreground">{lang === "ru" ? "Реквизиты" : "Bank details"}</Link>
-                <Link to="/account" className="py-1 hover:text-footer-foreground">{lang === "ru" ? "Личный кабинет" : "Account"}</Link>
-              </nav>
-              <Button asChild variant="editorial" size="icon" className="size-10 shrink-0 text-footer-foreground/70 hover:text-footer-foreground"><Link to="/admin" onClick={() => sessionStorage.setItem("after-login", "/admin")} aria-label={lang === "ru" ? "Административная панель" : "Administration"} title={lang === "ru" ? "Административная панель" : "Administration"}><Settings className="size-4" /></Link></Button>
-            </div>
-            <div className="grid gap-5 border-t border-footer-foreground/15 pt-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start xl:gap-8">
-              <nav aria-label={lang === "ru" ? "Правовая информация" : "Legal information"} className="flex min-w-0 flex-wrap gap-x-7 gap-y-2 text-[11px] leading-6 text-footer-foreground/65 xl:col-start-2 xl:row-start-1">
-                <Link to="/privacy" className="hover:text-footer-foreground">{lang === "ru" ? "Политика конфиденциальности" : "Privacy policy"}</Link>
-                <Link to="/terms" className="hover:text-footer-foreground">{lang === "ru" ? "Пользовательское соглашение" : "Terms of use"}</Link>
-              </nav>
-              <span className="min-w-0 max-w-xl text-[10px] leading-5 text-footer-foreground/50 xl:col-start-1 xl:row-start-1">© 2026 {t.rights} · {b.legal}</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} />
 
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Dialog.Portal>

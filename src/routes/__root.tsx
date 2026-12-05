@@ -126,7 +126,7 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") { queryClient.removeQueries({ queryKey: ["bell"] }); queryClient.removeQueries({ queryKey: ["bell-identity"] }); }
+      if (event === "SIGNED_OUT") { queryClient.removeQueries({ queryKey: ["identity"] }); queryClient.removeQueries({ queryKey: ["profile"] }); queryClient.removeQueries({ queryKey: ["saved-interiors"] }); queryClient.removeQueries({ queryKey: ["favorites"] }); queryClient.removeQueries({ queryKey: ["account"] }); queryClient.removeQueries({ queryKey: ["bell"] }); queryClient.removeQueries({ queryKey: ["bell-identity"] }); }
       else void queryClient.invalidateQueries();
       void router.invalidate();
     });

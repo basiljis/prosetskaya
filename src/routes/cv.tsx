@@ -1,3 +1,9 @@
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { SocialLinks } from "@/components/social-links";
+import { ContactDialog } from "@/components/contact-dialog";
+import { Button } from "@/components/ui/button";
+import { useSitePrefs } from "@/hooks/use-site-prefs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,6 +27,7 @@ export const Route = createFileRoute("/cv")({
 });
 
 function CvPage() {
+  const prefs = useSitePrefs();
   const cv = resolveCv(useShop().data?.cv);
   const [lang, setLang] = useState<Lang>("ru");
   useEffect(() => {
@@ -31,13 +38,7 @@ function CvPage() {
   const en = lang === "en";
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="gallery-shell flex h-[68px] items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-xs"><ArrowLeft className="size-4" />{en ? "Gallery" : "Галерея"}</Link>
-          <Link to="/" className="text-sm tracking-[0.3em] uppercase">{en ? cv.nameEn : cv.name}<span className="ml-2 text-[10px] tracking-normal normal-case text-muted-foreground">/ artist</span></Link>
-          <span className="w-16" />
-        </div>
-      </header>
+      <SiteHeader {...prefs} backOnly />
       <div className="mx-auto w-full max-w-[1000px] px-5 pb-24 pt-10 md:px-10">
         <nav className="text-[10px] text-muted-foreground"><Link to="/">{en ? "Home" : "Главная"}</Link><span className="mx-2 text-primary">/</span>{en ? "About / CV" : "Об авторе / CV"}</nav>
         <section className="mt-8 grid gap-10 md:grid-cols-[1fr_300px] md:gap-14">
@@ -59,15 +60,13 @@ function CvPage() {
           <section className="grid gap-4 border-t border-border py-8 md:grid-cols-[1fr_1.8fr] md:gap-10">
             <h2 className="text-xl tracking-[0.06em]">{en ? "Contacts" : "Контакты"}</h2>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <a href={`mailto:${artist.email}`} className="flex items-center gap-1">{artist.email}<ArrowUpRight className="size-3" /></a>
-              <a href={artist.phoneHref}>{artist.phone}</a>
-              <a href={artist.telegram} target="_blank" rel="noreferrer" className="flex items-center gap-1">Telegram<ArrowUpRight className="size-3" /></a>
-              <a href={artist.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-1">Instagram<ArrowUpRight className="size-3" /></a>
-              <a href={artist.whatsapp} target="_blank" rel="noreferrer" className="flex items-center gap-1">WhatsApp<ArrowUpRight className="size-3" /></a>
+              <ContactDialog lang={lang}><Button variant="editorial" className="px-0">{en ? "Write to Yulia" : "Написать Юлии"}</Button></ContactDialog>
+              <SocialLinks lang={lang} />
             </div>
           </section>
         </div>
       </div>
+      <SiteFooter lang={lang} />
     </main>
   );
 }

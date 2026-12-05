@@ -1,3 +1,5 @@
+import { AccountProfile } from "@/components/account-profile";
+import { AccountInteriors } from "@/components/account-interiors";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { methodLabel, rub, statusLabel } from "@/lib/shop";
 
 export const Route = createFileRoute("/_authenticated/account")({
+  validateSearch: (s: Record<string, unknown>) => ({ tab: typeof s["tab"] === "string" ? s["tab"] : "orders" }),
   head: () => ({ meta: [
     { title: "Личный кабинет — Юлия Просецкая" },
     { name: "description", content: "Заказы, статусы покупки, избранные картины и подписка в галерее Юлии Просецкой." },
@@ -25,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/account")({
 });
 
 function Account() {
+  const search = Route.useSearch();
+  const tabNavigate = Route.useNavigate();
   const artworks = useArtworks();
   const fav = useFavorites();
   const liked = artworks.filter((w) => fav.ids.has(w.id));
@@ -45,13 +50,15 @@ function Account() {
   } });
   const data = q.data;
   const signOut = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); void navigate({ to: "/auth", replace: true }); };
-  return <SimplePage title="Личный кабинет" kicker={data?.email ?? "Личный кабинет"} wide>
-    <div className="mt-6 flex flex-wrap items-center gap-6 text-xs">{data?.admin && <Button asChild variant="editorial" className="px-0 text-xs"><Link to="/admin">Админ-панель</Link></Button>}<Button variant="editorial" onClick={signOut} className="px-0 text-xs">Выйти</Button></div>
+  return <SimplePage title="Личный кабинет" kicker="Личный кабинет" wide>
+
     {q.isError && <p role="alert" className="mt-5 text-sm text-destructive">Не удалось загрузить кабинет. <Button variant="editorial" onClick={() => q.refetch()}>Повторить</Button></p>}
-    <Tabs defaultValue="orders" className="mt-8">
-      <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b border-border bg-transparent p-0">
+    <Tabs value={search.tab} onValueChange={(tab) => void tabNavigate({ search: { tab } })} className="mt-8">
+      <TabsList className="flex h-auto w-full justify-start overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
         <TabsTrigger value="orders" className="h-12 rounded-none text-xs sm:text-sm">Заказы ({data?.orders.length ?? 0})</TabsTrigger>
         <TabsTrigger value="favorites" className="h-12 rounded-none text-xs sm:text-sm">Избранное ({liked.length})</TabsTrigger>
+        <TabsTrigger value="profile" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Персональные данные</TabsTrigger>
+        <TabsTrigger value="interiors" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Мой интерьер</TabsTrigger>
         <TabsTrigger value="subscription" className="h-12 rounded-none text-xs sm:text-sm">Подписка</TabsTrigger>
       </TabsList>
       <TabsContent value="orders" className="mt-8">
@@ -72,6 +79,8 @@ function Account() {
       <TabsContent value="subscription" className="mt-8"><h2 className="font-display text-3xl">Подписка</h2>
         <label className="mt-5 flex max-w-xl cursor-pointer items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Получать письма о новых работах и выставках</span></label>
       </TabsContent>
+      <TabsContent value="profile" className="mt-8"><AccountProfile /></TabsContent>
+      <TabsContent value="interiors" className="mt-8"><AccountInteriors liked={liked} /></TabsContent>
     </Tabs>
     {viewer !== null && <ArtworkViewer works={liked} index={viewer} lang="ru" purchaseActions onChange={setViewer} onClose={() => setViewer(null)} />}
   </SimplePage>;

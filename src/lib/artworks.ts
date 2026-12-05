@@ -28,7 +28,7 @@ export const artist = {
   phone: "+7 (909) 156-56-40",
   phoneHref: "tel:+79091565640",
   secondaryPhone: "+7 (910) 510-10-61",
-  telegram: "https://t.me/yuliya_prosetskaya",
+  telegram: "https://t.me/Pro_yuliaaa",
   instagram: "https://www.instagram.com/yulia_prosetskaya/",
   whatsapp: "https://wa.me/79091565640",
   source: "https://prosetskaya.ru/",

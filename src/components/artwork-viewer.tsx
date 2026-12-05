@@ -1,3 +1,4 @@
+import { FavoriteButton } from "@/components/favorite-button";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -71,13 +72,13 @@ export function ArtworkViewer({ works, index, lang, onChange, onClose, viewOnly 
             <Button variant="artwork" size="icon" title={lang === "ru" ? "Скрыть все кнопки" : "Hide controls"} aria-label={lang === "ru" ? "Скрыть все кнопки" : "Hide controls"} onClick={() => setHidden(true)}><EyeOff /></Button>
             <Button variant="artwork" size="icon" onClick={onClose} aria-label={t.close} title={t.close}><X className="size-6" /></Button></div>
           </div>
-          <div className={`relative flex min-h-0 flex-1 items-center justify-center ${hidden ? "p-2" : "px-12 py-3 md:px-24"}`}>
+          <div className={`relative flex min-h-0 flex-1 items-center justify-center ${hidden ? "p-2" : room ? "overflow-y-auto px-3 py-3 md:px-16" : "px-12 py-3 md:px-24"}`}>
             {!hidden && <Button variant="artwork" size="icon" className="absolute left-1 size-10 md:left-8" onClick={() => go(-1)} aria-label={t.previous} title={t.previous}><ArrowLeft className="size-6" /></Button>}
             {room && !photo ? <RoomPreview work={work} lang={lang} /> : <img src={work.image} alt={work[lang]} className="viewer-image" />}
             {!hidden && <Button variant="artwork" size="icon" className="absolute right-1 size-10 md:right-8" onClick={() => go(1)} aria-label={t.next} title={t.next}><ArrowRight className="size-6" /></Button>}
           </div>
           {!hidden && <div id="artwork-details" className="grid shrink-0 gap-4 border-t border-current/15 px-5 py-6 md:grid-cols-[1fr_auto] md:items-center md:gap-16 md:px-10">
-            <ArtworkCaption work={work} lang={lang} className="max-w-xl" />
+            <ArtworkCaption work={work} lang={lang} className="max-w-xl" aside={<FavoriteButton id={work.id} lang={lang} className="bg-transparent" />} />
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <span className="text-[10px] opacity-60">{canPurchaseArtwork(work) ? (availability(work) === "print" ? b.print : b.original) : work.catalogueOnly ? (lang === "ru" ? "Авторский проект" : "Artist project") : work.sourceAvailability === "museum" ? (lang === "ru" ? "В музейной коллекции" : "In a museum collection") : work.sourceAvailability === "private" ? (lang === "ru" ? "В частной коллекции" : "In a private collection") : (lang === "ru" ? "Продана" : "Sold")}</span>
               {purchaseActions && shop?.showPrices && shop.prices[work.id] ? <span className="text-sm">{rub(shop.prices[work.id])}</span> : null}

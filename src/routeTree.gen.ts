@@ -16,6 +16,7 @@ import { Route as BuyRouteImport } from './routes/buy'
 import { Route as CvRouteImport } from './routes/cv'
 import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as ExhibitionRouteImport } from './routes/exhibition'
+import { Route as InstructionsRouteImport } from './routes/instructions'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequisitesRouteImport } from './routes/requisites'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -58,6 +59,11 @@ const DeliveryRoute = DeliveryRouteImport.update({
 const ExhibitionRoute = ExhibitionRouteImport.update({
   id: '/exhibition',
   path: '/exhibition',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstructionsRoute = InstructionsRouteImport.update({
+  id: '/instructions',
+  path: '/instructions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
+  '/instructions': typeof InstructionsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
+  '/instructions': typeof InstructionsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
+  '/instructions': typeof InstructionsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/cv'
     | '/delivery'
     | '/exhibition'
+    | '/instructions'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/cv'
     | '/delivery'
     | '/exhibition'
+    | '/instructions'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/cv'
     | '/delivery'
     | '/exhibition'
+    | '/instructions'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   CvRoute: typeof CvRoute
   DeliveryRoute: typeof DeliveryRoute
   ExhibitionRoute: typeof ExhibitionRoute
+  InstructionsRoute: typeof InstructionsRoute
   PrivacyRoute: typeof PrivacyRoute
   RequisitesRoute: typeof RequisitesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/exhibition'
       fullPath: '/exhibition'
       preLoaderRoute: typeof ExhibitionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/instructions': {
+      id: '/instructions'
+      path: '/instructions'
+      fullPath: '/instructions'
+      preLoaderRoute: typeof InstructionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -369,6 +389,7 @@ const rootRouteChildren: RootRouteChildren = {
   CvRoute: CvRoute,
   DeliveryRoute: DeliveryRoute,
   ExhibitionRoute: ExhibitionRoute,
+  InstructionsRoute: InstructionsRoute,
   PrivacyRoute: PrivacyRoute,
   RequisitesRoute: RequisitesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
