@@ -149,7 +149,7 @@ function Rig({ target, bounds, resetKey, paused }: { target: THREE.Vector3 & { l
       if (!moved && Math.hypot(dx, dy) < 6) return;
       if (!free.current) { const d = new THREE.Vector3(); camera.getWorldDirection(d); yaw.current = Math.atan2(d.x, d.z); pos.current.copy(camera.position); free.current = true; }
       moved = true; down = { x: e.clientX, y: e.clientY };
-      yaw.current -= dx * 0.005;
+      yaw.current += dx * 0.005;
       const step = dy * 0.008; // drag down = walk forward
       pos.current.x += Math.sin(yaw.current) * step; pos.current.z += Math.cos(yaw.current) * step;
       pos.current.x = Math.max(-bounds.x, Math.min(bounds.x, pos.current.x));

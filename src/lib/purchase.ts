@@ -11,7 +11,7 @@ export const purchaseSchema = z.object({
   address: z.string().trim().max(500).default(""),
   postalCode: z.string().trim().max(20).default(""),
   comment: z.string().trim().max(1000).default(""),
-  consent: z.literal(true, { error: "Подтвердите согласие с политикой" }),
+  consent: z.literal(true, { message: "Подтвердите согласие с политикой" }),
 }).refine((v) => v.contactMethod !== "telegram" || !!v.messenger, { path: ["messenger"], message: "Укажите контакт Telegram" });
 export type PurchaseInput = z.infer<typeof purchaseSchema>;
 export function purchaseComment(v: PurchaseInput) {

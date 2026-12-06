@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ const date = (v: string | null) => (v ? new Date(v).toLocaleDateString("ru-RU") 
 
 /** Registered accounts with their roles; admins grant or revoke the admin role here. */
 export function AdminUsers() {
+  const subscriptions = useQuery({ queryKey: ["admin-subscribers"], queryFn: async () => { const { data, error } = await supabase.from("subscribers").select("email,subscribed"); if (error) throw error; return data ?? []; } });
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -48,12 +50,13 @@ export function AdminUsers() {
       {!users ? <p className="mt-6 text-sm text-muted-foreground">Загрузка…</p> : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead><tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground"><th className="py-3 font-normal">Почта</th><th className="font-normal">Регистрация</th><th className="font-normal">Последний вход</th><th className="font-normal">Роль</th><th className="text-right font-normal">Администратор</th></tr></thead>
+            <thead><tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground"><th className="py-3 font-normal">Почта</th><th className="font-normal">Регистрация</th><th className="font-normal">Последний вход</th><th className="font-normal">Подписка</th><th className="font-normal">Роль</th><th className="text-right font-normal">Администратор</th></tr></thead>
             <tbody>{list.map((u) => {
               const admin = u.roles.includes("admin");
               return <tr key={u.id} className="border-b border-border">
                 <td className="py-3">{u.email}{u.id === me && <span className="ml-2 text-xs text-muted-foreground">(вы)</span>}</td>
                 <td>{date(u.created_at)}</td><td>{date(u.last_sign_in_at)}</td>
+                <td>{subscriptions.isError ? "Недоступно" : subscriptions.isLoading ? "…" : subscriptions.data?.some((s) => s.email.toLowerCase() === u.email.toLowerCase() && s.subscribed) ? "Подписан" : "Не подписан"}</td>
                 <td><span className={admin ? "text-primary" : "text-muted-foreground"}>{admin ? "Администратор" : "Покупатель"}</span></td>
                 <td className="text-right"><Switch checked={admin} disabled={busy === u.id || (admin && u.id === me)} onCheckedChange={(v) => void toggle(u, v)} aria-label={`Администратор: ${u.email}`} title={admin && u.id === me ? "Нельзя снять роль с себя" : "Доступ к админ-панели"} /></td>
               </tr>;

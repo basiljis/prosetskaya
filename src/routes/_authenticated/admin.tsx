@@ -1,3 +1,5 @@
+import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
+import { AdminMessages } from "@/components/admin-messages";
 import { matchesYear, yearOptions } from "@/lib/year-filter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -126,19 +128,20 @@ function Admin() {
           <TabsContent value="genres"><AdminTaxonomy title="Жанры" hint="Жанры — основные фильтры раздела «Все работы». Можно переименовать, упорядочить, скрыть или добавить новый." initial={resolveTerms(data.settings.genres, genreDefaults)} busy={busy} onSave={(t) => run(() => saveSiteJson("genres", t), "Жанры сохранены")} /></TabsContent>
           <TabsContent value="styles"><AdminTaxonomy title="Направления (стили)" hint="Выпадающий фильтр «Направление» и выбор в карточке работы." initial={resolveTerms(data.settings.styles, styleDefaults)} busy={busy} onSave={(t) => run(() => saveSiteJson("styles", t), "Направления сохранены")} /></TabsContent></Tabs>
         </TabsContent>
-        <TabsContent value="orders" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0">
+        <TabsContent value="orders" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0"><Tabs defaultValue="purchases"><TabsList className="mb-6"><TabsTrigger value="purchases">Заявки на покупку</TabsTrigger><TabsTrigger value="messages">Сообщения</TabsTrigger></TabsList><TabsContent value="messages"><AdminMessages /></TabsContent><TabsContent value="purchases">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-3xl">Заказы <span className="font-sans text-sm text-muted-foreground">({data.orders.length})</span></h2><Select value={orderFilter} onValueChange={setOrderFilter}><SelectTrigger aria-label="Фильтр заказов" className="h-11 w-full bg-card sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все заказы</SelectItem>{Object.entries(statusLabel).map(([key, value]) => <SelectItem key={key} value={key}>{value.split(" — ")[0]}</SelectItem>)}</SelectContent></Select></div>
           {visibleOrders.length === 0 ? <div className="mt-8 border-y border-border py-16 text-center"><Package className="mx-auto size-8 text-muted-foreground" /><p className="mt-4 text-sm text-muted-foreground">{data.orders.length === 0 ? "Заказов пока нет" : "Нет заказов с этим статусом"}</p></div> : <ul className="mt-6 border-t border-border">{visibleOrders.map((order) => {
             const work = staticArtworks.find((item) => item.id === order.artwork_id) ?? rows.map((r) => ({ id: r.id, image: r.image_url })).find((item) => item.id === order.artwork_id);
             return <li key={order.id} className="grid gap-5 border-b border-border py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_180px]">
               <div className="flex min-w-0 gap-4">{work && <img src={work.image} alt={order.artwork_title} className="h-20 w-16 shrink-0 bg-muted/40 object-contain" />}<div className="min-w-0"><p className="text-sm font-medium">{order.artwork_title}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{new Date(order.created_at).toLocaleDateString("ru-RU")} · {methodLabel[order.method]}</p><p className="mt-1 text-sm">{rub(order.amount)}</p></div></div>
-              <div className="min-w-0 text-xs leading-6"><p className="font-medium">{order.customer_name}</p>{order.company && <p>{order.company}</p>}<a href={`tel:${order.customer_phone}`} className="block">{order.customer_phone}</a><a href={`mailto:${order.customer_email}`} className="block break-all text-muted-foreground">{order.customer_email}</a>{order.comment && <p className="mt-2 break-words text-muted-foreground">{order.comment}</p>}</div>
+              <div className="min-w-0 text-xs leading-6"><p className="font-medium">{order.customer_name}</p>{order.company && <p>{order.company}</p>}<a href={`tel:${order.customer_phone}`} className="block">{order.customer_phone}</a><a href={`mailto:${order.customer_email}`} className="block break-all text-muted-foreground">{order.customer_email}</a>{!order.user_id && <p className="text-primary">Без регистрации</p>}{order.comment && <p className="mt-2 break-words text-muted-foreground">{order.comment}</p>}</div>
               <Select value={order.status} disabled={busy} onValueChange={(status) => run(() => saveAdminOrderStatus(order.id, status), "Статус заказа обновлён")}><SelectTrigger aria-label={`Статус заказа: ${order.artwork_title}`} className="h-11 bg-card"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(statusLabel).map(([key, value]) => <SelectItem key={key} value={key}>{value.split(" — ")[0]}</SelectItem>)}</SelectContent></Select>
             </li>;
           })}</ul>}
-        </TabsContent>
+        </TabsContent></Tabs></TabsContent>
         <TabsContent value="settings" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0">
-          <Tabs defaultValue="users"><TabsList className="mb-6 flex h-auto flex-wrap justify-start gap-1 bg-transparent"><TabsTrigger value="users">Пользователи</TabsTrigger><TabsTrigger value="collection">Коллекция</TabsTrigger><TabsTrigger value="display">Показ и оплата</TabsTrigger><TabsTrigger value="payment">ЮKassa</TabsTrigger></TabsList>
+          <Tabs defaultValue="users"><TabsList className="mb-6 flex h-auto flex-wrap justify-start gap-1 bg-transparent"><TabsTrigger value="users">Пользователи</TabsTrigger><TabsTrigger value="collection">Коллекция</TabsTrigger><TabsTrigger value="display">Показ и оплата</TabsTrigger><TabsTrigger value="payment">ЮKassa</TabsTrigger><TabsTrigger value="notifications">Почта / Telegram</TabsTrigger></TabsList>
+          <TabsContent value="notifications"><AdminDeliverySettings /></TabsContent>
           <TabsContent value="users"><AdminUsers /></TabsContent>
           <TabsContent value="collection"><section className="mb-10 border-b border-border pb-8">
             <h2 className="font-display text-3xl">Меню коллекции</h2>

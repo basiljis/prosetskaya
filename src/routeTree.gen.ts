@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BuyRouteImport } from './routes/buy'
+import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as CvRouteImport } from './routes/cv'
 import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as ExhibitionRouteImport } from './routes/exhibition'
@@ -44,6 +45,11 @@ const AuthRoute = AuthRouteImport.update({
 const BuyRoute = BuyRouteImport.update({
   id: '/buy',
   path: '/buy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactsRoute = ContactsRouteImport.update({
+  id: '/contacts',
+  path: '/contacts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CvRoute = CvRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
+  '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
+  '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
+  '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/buy'
+    | '/contacts'
     | '/cv'
     | '/delivery'
     | '/exhibition'
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/buy'
+    | '/contacts'
     | '/cv'
     | '/delivery'
     | '/exhibition'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/buy'
+    | '/contacts'
     | '/cv'
     | '/delivery'
     | '/exhibition'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   BuyRoute: typeof BuyRoute
+  ContactsRoute: typeof ContactsRoute
   CvRoute: typeof CvRoute
   DeliveryRoute: typeof DeliveryRoute
   ExhibitionRoute: typeof ExhibitionRoute
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/buy'
       fullPath: '/buy'
       preLoaderRoute: typeof BuyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contacts': {
+      id: '/contacts'
+      path: '/contacts'
+      fullPath: '/contacts'
+      preLoaderRoute: typeof ContactsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cv': {
@@ -386,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   BuyRoute: BuyRoute,
+  ContactsRoute: ContactsRoute,
   CvRoute: CvRoute,
   DeliveryRoute: DeliveryRoute,
   ExhibitionRoute: ExhibitionRoute,

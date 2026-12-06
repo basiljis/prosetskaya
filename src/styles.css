@@ -228,3 +228,5 @@
 }
 
 @media (max-width: 767px) { .mobile-back-header { justify-content: flex-start; } }
+
+@media (max-width: 480px) { header .gallery-shell { padding-inline: 12px; } header .gallery-shell > div > button, header .gallery-shell > div > a { max-width: 32px; width: 32px; } }

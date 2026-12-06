@@ -1,3 +1,4 @@
+import { scrollToGallerySection } from "@/lib/section-scroll";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { DesignerFilters } from "@/components/designer-filters";
@@ -130,7 +131,7 @@ function Index() {
     const step = (now: number) => { if (stop) return; const p = Math.min(1, (now - t0) / duration); const e = -(Math.cos(Math.PI * p) - 1) / 2; window.scrollTo(0, start + (end - start) * e); if (p < 1) requestAnimationFrame(step); else { window.removeEventListener("wheel", cancel); window.removeEventListener("touchstart", cancel); } };
     requestAnimationFrame(step);
   };
-  const scrollToSection = (hash: string) => { const el = document.querySelector(hash); if (el) smoothTo(el.getBoundingClientRect().top + window.scrollY - 76); history.replaceState(null, "", hash); };
+  const scrollToSection = (hash: string) => { scrollToGallerySection(hash); history.replaceState(null, "", hash); };
   const navLinks = [{ label: t.works, href: "#works" }, { label: b.projectsLabel, href: "#projects" }, { label: t.about, href: "#about" }, { label: t.contact, href: "#contact" }];
 
   return (
@@ -142,7 +143,7 @@ function Index() {
         <div className="mb-5 flex items-center justify-between text-[10px] uppercase text-muted-foreground"><span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" />{t.gallery}</span><span>{t.location}</span></div>
         <div className="flex flex-col items-start justify-between gap-4">
           <h1 className="artist-title font-display"><span>{t.firstName}</span>{" "}<span>{t.lastName}<span className="text-primary">.</span></span></h1>
-          <div className="flex w-full flex-wrap items-center justify-between gap-3"><p className="text-sm leading-6">{t.intro}</p><Button asChild variant="editorial" className="group h-auto gap-4 border-b border-primary px-0 py-2 text-xs uppercase"><a href="#works" onClick={(e) => { e.preventDefault(); scrollToSection("#works"); }}>{t.allWorks}<ArrowDown className="size-4 transition-transform group-hover:translate-y-1" /></a></Button></div>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3"><p className="text-sm leading-6">{t.intro}</p><Button asChild variant="editorial" className="group h-auto gap-4 border-b border-primary px-0 py-2 text-xs uppercase"><a href="#works" onClick={(e) => { e.preventDefault(); scrollToSection("#works"); }}>{t.allWorks}<ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></a></Button></div>
         </div>
 
         <div className="mt-6 grid grid-cols-[1fr_2fr_1fr] items-center gap-5 md:mt-6 md:grid-cols-[1fr_1.65fr_1fr] md:gap-14">
@@ -185,7 +186,7 @@ function Index() {
 
       <section id="projects" className="gallery-shell border-t border-border py-5 md:py-7">
         <SectionMarker number="02">{b.projectsLabel}</SectionMarker>
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><h2 className="section-heading font-display">{b.projectsLabel}<span className="ml-3 align-top font-sans text-sm text-primary">({projects.length})</span></h2><ExpandableText text={projectIntro[lang]} lang={lang} className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground" /></div><div className="flex shrink-0 flex-wrap gap-5"><Button asChild variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs"><Link to="/projects">{lang === "ru" ? "Все спецпроекты" : "All special projects"}<ArrowUpRight /></Link></Button><ContactDialog lang={lang} topics><Button variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs">{lang === "ru" ? "Предложить проект" : "Propose a project"}<ArrowUpRight /></Button></ContactDialog></div></div>
+        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><h2 className="section-heading font-display">{b.projectsLabel}<span className="ml-3 align-top font-sans text-sm text-primary">({projects.length})</span></h2><ExpandableText text={projectIntro[lang]} lang={lang} className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground" /></div><div className="flex shrink-0 flex-wrap gap-5"><Button asChild variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs"><Link to="/projects" onClick={() => sessionStorage.setItem("projects-origin", "home")}>{lang === "ru" ? "Все спецпроекты" : "All special projects"}<ArrowUpRight /></Link></Button><ContactDialog lang={lang} topics><Button variant="editorial" className="h-auto border-b border-foreground px-0 pb-2 text-xs">{lang === "ru" ? "Предложить проект" : "Propose a project"}<ArrowUpRight /></Button></ContactDialog></div></div>
         <ProjectCatalogue projects={featuredProjects} works={artworks} lang={lang} />
       </section>
 

@@ -9,6 +9,7 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultHashScrollIntoView: false,
     defaultPreloadStaleTime: 0,
   });
 

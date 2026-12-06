@@ -73,7 +73,7 @@ function Exhibition() {
   const halls = [...genreTerms.map((t) => ({ key: `genre:${t.key}`, label: t[lang], ids: main.filter((w) => w.genre === t.key).map((w) => w.id), names: [t.ru, t.en] })), ...styleTerms.map((t) => ({ key: `style:${t.key}`, label: t[lang], ids: main.filter((w) => w.style === t.key).map((w) => w.id), names: [t.ru, t.en] }))];
   const reset = () => { setAuto(false); setIndex(-1); setResetKey((k) => k + 1); };
   const setSelection = (list: string[], names: string[]) => {
-    setIds(list); setSelectionName(names); setPage(0); setChoosing(false); reset();
+    setIds(list); setSelectionName(names); setPage(0); setChoosing(false); reset(); setIndex(0);
     sessionStorage.setItem(EXHIBITION_KEY, JSON.stringify(list)); sessionStorage.setItem("prosetskaya-exhibition-name", JSON.stringify(names));
   };
   const changePage = (p: number) => { setPage((p + pages) % pages); setIndex(-1); setResetKey((k) => k + 1); };
@@ -81,7 +81,7 @@ function Exhibition() {
     if (!works.length) return;
     if (d > 0 && index >= works.length - 1) { if (pages > 1) { changePage(page + 1); setIndex(0); } else setIndex(0); }
     else if (d < 0 && index === 0 && pages > 1) { const p = (page - 1 + pages) % pages; changePage(p); setIndex(exhibitionPage(selection, p).length - 1); }
-    else setIndex((index + d + works.length) % works.length);
+    else setIndex(index < 0 ? 0 : (index + d + works.length) % works.length);
   };
   useEffect(() => {
     if (paused) return;

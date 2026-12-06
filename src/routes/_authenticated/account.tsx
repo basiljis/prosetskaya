@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { methodLabel, rub, statusLabel } from "@/lib/shop";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  validateSearch: (s: Record<string, unknown>) => ({ tab: typeof s["tab"] === "string" ? s["tab"] : "orders" }),
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => ({ tab: typeof s["tab"] === "string" ? s["tab"] : "orders" }),
   head: () => ({ meta: [
     { title: "Личный кабинет — Юлия Просецкая" },
     { name: "description", content: "Заказы, статусы покупки, избранные картины и подписка в галерее Юлии Просецкой." },
@@ -53,7 +53,7 @@ function Account() {
   return <SimplePage title="Личный кабинет" kicker="Личный кабинет" wide>
 
     {q.isError && <p role="alert" className="mt-5 text-sm text-destructive">Не удалось загрузить кабинет. <Button variant="editorial" onClick={() => q.refetch()}>Повторить</Button></p>}
-    <Tabs value={search.tab} onValueChange={(tab) => void tabNavigate({ search: { tab } })} className="mt-8">
+    <Tabs value={search.tab ?? "orders"} onValueChange={(tab) => void tabNavigate({ search: { tab } })} className="mt-8">
       <TabsList className="flex h-auto w-full justify-start overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
         <TabsTrigger value="orders" className="h-12 rounded-none text-xs sm:text-sm">Заказы ({data?.orders.length ?? 0})</TabsTrigger>
         <TabsTrigger value="favorites" className="h-12 rounded-none text-xs sm:text-sm">Избранное ({liked.length})</TabsTrigger>

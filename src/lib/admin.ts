@@ -111,3 +111,15 @@ export async function setAdminUserRole(userId: string, role: "admin" | "user", o
   const { error } = await supabase.rpc("admin_set_role", { _user_id: userId, _role: role, _on: on });
   if (error) throw new Error(error.message.includes("own admin") ? "Нельзя снять роль администратора с себя." : "Не удалось изменить роль.");
 }
+
+export async function loadContactMessages() {
+  const { db } = await import("@/lib/extra-db");
+  const { data, error } = await db.from("contact_messages").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error("Не удалось загрузить сообщения.");
+  return data as import("@/lib/extra-db").ContactMessage[];
+}
+export async function readContactMessage(id: string) {
+  const { db } = await import("@/lib/extra-db");
+  const { data, error } = await db.from("contact_messages").update({ is_read: true }).eq("id", id).select("id").single();
+  if (error || !data) throw new Error("Изменение не сохранено.");
+}
