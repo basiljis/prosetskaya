@@ -13,7 +13,9 @@ export async function optimizeImage(file: File): Promise<{ blob: Blob; ext: stri
   const size = fitWithin(bmp.width, bmp.height);
   const canvas = document.createElement("canvas");
   canvas.width = size.width; canvas.height = size.height;
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, size.width, size.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) { bmp.close(); throw new Error("Не удалось обработать фотографию."); }
+  ctx.drawImage(bmp, 0, 0, size.width, size.height);
   bmp.close();
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", WEBP_QUALITY));
   if (blob && blob.type === "image/webp" && (blob.size < file.size || size.width < 1)) return { blob, ext: "webp", type: "image/webp", ...size };

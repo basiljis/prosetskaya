@@ -59,6 +59,7 @@ function Account() {
         <TabsTrigger value="favorites" className="h-12 rounded-none text-xs sm:text-sm">Избранное ({liked.length})</TabsTrigger>
         <TabsTrigger value="profile" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Персональные данные</TabsTrigger>
         <TabsTrigger value="interiors" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Мой интерьер</TabsTrigger>
+        <TabsTrigger value="payment" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Оплата и возврат</TabsTrigger>
         <TabsTrigger value="subscription" className="h-12 rounded-none text-xs sm:text-sm">Подписка</TabsTrigger>
       </TabsList>
       <TabsContent value="orders" className="mt-8">
@@ -77,8 +78,9 @@ function Account() {
         </li>)}</ul>}
       </TabsContent>
       <TabsContent value="subscription" className="mt-8"><h2 className="font-display text-3xl">Подписка</h2>
-        <label className="mt-5 flex max-w-xl cursor-pointer items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Получать письма о новых работах и выставках</span></label>
+        <label className="mt-5 flex max-w-xl cursor-pointer items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Я даю отдельное согласие на рекламную рассылку о новых работах, выставках и предложениях художницы. Отозвать его можно, сняв эту отметку. <Link to="/marketing-consent" target="_blank" className="underline">Полный текст согласия</Link></span></label>
       </TabsContent>
+      <TabsContent value="payment" className="mt-8"><h2 className="font-display text-3xl">Оплата и возврат</h2><p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Условия покупки согласуются в договоре. Для отмены или возврата направьте обращение с номером заказа.</p><div className="mt-5 flex flex-wrap gap-5 text-sm"><Link to="/payment-terms" className="underline">Условия покупки, оплаты и возврата</Link><Link to="/contacts" className="underline">Написать Юлии</Link></div></TabsContent>
       <TabsContent value="profile" className="mt-8"><AccountProfile /></TabsContent>
       <TabsContent value="interiors" className="mt-8"><AccountInteriors liked={liked} /></TabsContent>
     </Tabs>

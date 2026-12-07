@@ -10,9 +10,9 @@ export function LegalPage({ title, sections }: { title: string; sections: { h: s
   return (
     <main className="min-h-screen bg-background text-foreground">
       <SiteHeader {...prefs} />
-      <article className="mx-auto max-w-[760px] px-5 pb-24 pt-12 md:px-10">
+      <article className="mx-auto max-w-[760px] px-5 pb-80 pt-12 md:px-10">
         <h1 className="font-display text-4xl md:text-5xl">{title}</h1>
-        <p className="mt-3 text-[11px] text-muted-foreground">Редакция от 11.11.2026 · ИП Просецкая Юлия Владимировна</p>
+        <p className="mt-3 text-[11px] text-muted-foreground">Редакция от 07.12.2026 · ИП Просецкая Юлия Викторовна</p>
         {sections.map((s, i) => <section key={s.h} className="mt-10 border-t border-border pt-6"><h2 className="text-lg"><span className="mr-3 text-[10px] text-primary">{String(i + 1).padStart(2, "0")}</span>{s.h}</h2><p className="mt-3 text-sm leading-7 text-muted-foreground">{s.p}</p></section>)}
       </article>
       <SiteFooter lang={prefs.lang} />

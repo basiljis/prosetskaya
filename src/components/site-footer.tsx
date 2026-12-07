@@ -29,7 +29,7 @@ export function SiteFooter({ lang = "ru" }: { lang?: Lang }) {
         </div>
         <div className="grid gap-4 border-t border-footer-foreground/15 pt-5 xl:grid-cols-[minmax(0,1fr)_auto]">
           <span className="text-[10px] leading-5 opacity-50">© 2026 {t.rights} · {boutique[lang].legal}</span>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[11px] opacity-65"><Link to="/privacy">{ru ? "Политика конфиденциальности" : "Privacy policy"}</Link><Link to="/terms">{ru ? "Пользовательское соглашение" : "Terms of use"}</Link></nav>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[11px] opacity-65"><Button variant="artwork" className="text-[11px] text-footer-foreground" onClick={() => window.dispatchEvent(new Event("open-cookie-settings"))}>{ru ? "Настройки cookies" : "Cookie settings"}</Button><Link to="/data-consent">{ru ? "Согласие на обработку данных" : "Data consent"}</Link><Link to="/payment-terms">{ru ? "Оплата и возврат" : "Payment and refunds"}</Link><Link to="/privacy">{ru ? "Политика конфиденциальности" : "Privacy policy"}</Link><Link to="/terms">{ru ? "Пользовательское соглашение" : "Terms of use"}</Link></nav>
         </div>
       </div>
     </div>

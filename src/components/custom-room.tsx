@@ -43,7 +43,7 @@ export function CustomRoom({ work, lang, saved }: { work: Artwork; lang: Lang; s
     try {
       const uploaded = await uploadUserImage(file, "interior");
       const { error } = await db.from("saved_interiors").insert({ user_id: user.id, title: file.name.replace(/\.[^.]+$/, ""), photo_path: uploaded.path, reference_cm: Number(cm), ax: a.x, ay: a.y, bx: b.x, by: b.y });
-      if (error) throw new Error(ru ? "Не удалось сохранить интерьер. Проверьте настройку базы." : "Could not save the room.");
+      if (error) throw new Error(ru ? "Не удалось сохранить интерьер: администратору нужно выполнить 05_profiles_interiors.sql и настроить хранилище artworks. Фото можно примерить без сохранения." : "Could not save the room.");
       setNote(ru ? "Интерьер сохранён в личном кабинете" : "Room saved to your account"); setFile(null); void qc.invalidateQueries({ queryKey: ["saved-interiors"] });
     } catch (x) { setError(x instanceof Error ? x.message : "Не удалось сохранить."); } finally { setBusy(false); }
   };

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, ZoomIn } from "lucide-react";
 import { ProjectPageShell } from "@/components/project-page-shell";
@@ -41,13 +41,15 @@ const MURAL_SECTIONS: Record<string, { medium: string | null; ru: string; en: st
 
 function ProjectPage() {
   const { project, works, projects } = Route.useLoaderData();
+  const navigate = useNavigate();
+  const back = () => { const origin = sessionStorage.getItem("project-back"); if (origin?.startsWith("/#")) void navigate({ to: "/", hash: "projects" }); else window.history.back(); };
   const [index, setIndex] = useState<number | null>(null);
   return <ProjectPageShell>{(lang) => <article className="gallery-shell py-8 md:py-12">
-    <Button asChild variant="editorial" className="mb-8 h-auto px-0 text-xs text-muted-foreground"><Link to="/projects"><ArrowLeft />{lang === "ru" ? "Все спецпроекты" : "All special projects"}</Link></Button>
+    <Button variant="editorial" onClick={back} className="mb-8 h-auto px-0 text-xs text-muted-foreground"><ArrowLeft />{lang === "ru" ? "Все спецпроекты" : "All special projects"}</Button>
     <p className="mb-3 text-xs uppercase text-primary">{project.year && `${project.year} · `}{lang === "ru" ? "Юлия Просецкая / Спецпроект" : "Yulia Prosetskaya / Special project"}</p>
     <h1 className="max-w-5xl font-display text-4xl leading-tight md:text-6xl">{projectTitle(project, lang)}</h1>
     <div className="mt-6 max-w-3xl whitespace-pre-line text-sm leading-7 text-muted-foreground">{projectDescription(project, lang)}</div>
-    <ContactDialog lang={lang}><Button variant="editorial" className="mt-6 h-auto border-b border-foreground px-0 pb-2 text-xs">{lang === "ru" ? "Обсудить проект" : "Discuss a project"}<ArrowUpRight /></Button></ContactDialog>
+    <ContactDialog lang={lang} topics><Button variant="editorial" className="mt-6 h-auto border-b border-foreground px-0 pb-2 text-xs">{lang === "ru" ? "Обсудить проект" : "Discuss a project"}<ArrowUpRight /></Button></ContactDialog>
     {(MURAL_SECTIONS[project.id] ?? [{ medium: null, ru: "", en: "" }]).map((sec) => {
       const list = works.map((work, i) => ({ work, i })).filter(({ work }) => !sec.medium || work.mediumRu === sec.medium);
       return <section key={sec.ru || "all"} className="mt-10">

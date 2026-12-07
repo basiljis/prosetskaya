@@ -14,7 +14,7 @@ export function ContactForm({ lang, topics = false, topic = "" }: { lang: Lang; 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); setError("");
     const parsed = schema.safeParse({ name: f.get("name"), contact: f.get("contact"), message: f.get("message"), topic: topics ? f.get("topic") : topic });
-    if (!parsed.success || !f.get("consent")) { setError(en ? "Complete the fields and accept the privacy policy." : "Заполните поля и подтвердите согласие с политикой."); return; }
+    if (!parsed.success || !f.get("consent")) { setError(en ? "Complete the fields and accept the personal data processing." : "Заполните поля и подтвердите согласие с политикой."); return; }
     setBusy(true);
     try { const v = parsed.data; const { error } = await db.rpc("submit_contact", { _name: v.name, _contact: v.contact, _message: v.message, _topic: v.topic }); if (error) throw error; setSent(true); void qc.invalidateQueries({ queryKey: ["contact-messages"] }); }
     catch { setError(en ? "Could not send the message. Please try later." : "Не удалось отправить сообщение. Попробуйте позже."); } finally { setBusy(false); }
@@ -25,7 +25,7 @@ export function ContactForm({ lang, topics = false, topic = "" }: { lang: Lang; 
     <label className="text-xs">{en ? "Email or phone" : "Почта или телефон для ответа"}<Input name="contact" required maxLength={150} className="mt-1" /></label>
     {topics && <label className="text-xs">{en ? "Project" : "Направление проекта"}<select name="topic" className="mt-1 h-10 w-full border border-input bg-background px-2">{(en ? ["Film sets", "Murals", "Interior paintings", "Other project"] : ["Декорации / работа в кино", "Роспись стен", "Картины для интерьера", "Другой проект"]).map((o) => <option key={o}>{o}</option>)}</select></label>}
     <label className="text-xs">{en ? "Message" : "Сообщение"}<Textarea name="message" required maxLength={1500} rows={4} className="mt-1" /></label>
-    <label className="flex items-start gap-2 text-xs text-muted-foreground"><input name="consent" type="checkbox" required className="mt-0.5" /><span>{en ? "I agree to the " : "Согласен(на) с "}<Link to="/privacy" target="_blank" className="underline">{en ? "privacy policy" : "политикой конфиденциальности"}</Link></span></label>
+    <label className="flex items-start gap-2 text-xs text-muted-foreground"><input name="consent" type="checkbox" required className="mt-0.5" /><span>{en ? "I agree to the " : "Согласен(на) с "}<Link to="/data-consent" target="_blank" className="underline">{en ? "personal data processing" : "обработкой персональных данных"}</Link></span></label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{en ? "Send message" : "Отправить сообщение"}</Button>
   </form>;

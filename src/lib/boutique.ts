@@ -71,8 +71,8 @@ export const boutique = {
       { title: "Доставка", note: "По Москве и России за 1–7 рабочих дней, бережная упаковка. Сертификат подлинности." },
     ],
     delivery: "Условия доставки", requisites: "Реквизиты для оплаты",
-    deliveryItems: ["Москва и Россия — от 1 до 7 рабочих дней, по договорённости по телефону +7 (910) 510-10-61", "За границу — от 7 дней, индивидуально", "Почта России — от 2 дней", "СДЭК"],
-    requisiteItems: ["Банк получателя: Ярославский филиал ПАО «Промсвязьбанк»", "БИК 047888760", "Корр. счёт 30101810300000000760", "Получатель: Просецкая Юлия Викторовна", "Расчётный счёт 40802810602000119645", "Банковская карта: 2204 8802 0522 0432", "Другой способ оплаты — по телефону +7 (910) 510-10-61"],
+    deliveryItems: ["Москва и Россия — от 1 до 7 рабочих дней, по согласованию", "За границу — от 7 дней, индивидуально", "Почта России — от 2 дней", "СДЭК"],
+    requisiteItems: ["Банк получателя: Ярославский филиал ПАО «Промсвязьбанк»", "БИК 047888760", "Корр. счёт 30101810300000000760", "Получатель: Просецкая Юлия Викторовна", "Расчётный счёт 40802810602000119645", "Банковская карта: 2204 8802 0522 0432", "Другой способ оплаты — через форму «Написать Юлии»"],
     legal: "ИП Просецкая Юлия Викторовна · ИНН 400489570194 · ОГРНИП 314774610501033",
   },
   en: {
@@ -113,8 +113,8 @@ export const boutique = {
       { title: "Delivery", note: "Moscow and Russia in 1–7 working days, careful packing. Certificate of authenticity." },
     ],
     delivery: "Delivery terms", requisites: "Payment details",
-    deliveryItems: ["Moscow and Russia — 1 to 7 working days, arranged by phone +7 (910) 510-10-61", "Abroad — from 7 days, individually", "Russian Post — from 2 days", "CDEK courier"],
-    requisiteItems: ["Bank: Yaroslavl branch of PJSC Promsvyazbank", "BIC 047888760", "Corr. account 30101810300000000760", "Recipient: Yulia Viktorovna Prosetskaya", "Account 40802810602000119645", "Bank card: 2204 8802 0522 0432", "Other payment methods — call +7 (910) 510-10-61"],
+    deliveryItems: ["Moscow and Russia — 1 to 7 working days, by agreement", "Abroad — from 7 days, individually", "Russian Post — from 2 days", "CDEK courier"],
+    requisiteItems: ["Bank: Yaroslavl branch of PJSC Promsvyazbank", "BIC 047888760", "Corr. account 30101810300000000760", "Recipient: Yulia Viktorovna Prosetskaya", "Account 40802810602000119645", "Bank card: 2204 8802 0522 0432", "Other payment methods — use the contact form"],
     legal: "Sole proprietor Yulia V. Prosetskaya · INN 400489570194 · OGRNIP 314774610501033",
   },
 } as const;

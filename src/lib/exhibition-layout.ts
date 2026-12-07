@@ -35,8 +35,8 @@ export function layoutRoom(works: readonly { id: string; size: string; width: nu
       const c = t + d.w / 2; t += d.w + GAP;
       if (wall === "back") hung.push({ ...d, wall, x: -c, z: -depth, rotY: 0, nx: 0, nz: 1 });
       // Side walls run from the entrance (z=0) to the back (z=-depth); paintings centred on the inner part.
-      if (wall === "left") hung.push({ ...d, wall, x: -width / 2, z: -depth / 2 - 1 - c, rotY: Math.PI / 2, nx: 1, nz: 0 });
-      if (wall === "right") hung.push({ ...d, wall, x: width / 2, z: -depth / 2 - 1 + c, rotY: -Math.PI / 2, nx: -1, nz: 0 });
+      if (wall === "left") hung.push({ ...d, wall, x: -width / 2, z: -depth / 2 - 1 + c, rotY: Math.PI / 2, nx: 1, nz: 0 });
+      if (wall === "right") hung.push({ ...d, wall, x: width / 2, z: -depth / 2 - 1 - c, rotY: -Math.PI / 2, nx: -1, nz: 0 });
     }
   };
   place("right", groups.right); place("back", groups.back); place("left", groups.left);

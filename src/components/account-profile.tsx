@@ -1,3 +1,4 @@
+import { AccountPrivacy } from "@/components/account-privacy";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Camera, Loader2, Save } from "lucide-react";
@@ -39,5 +40,5 @@ export function AccountProfile() {
       <label className="text-xs sm:col-span-2">Адрес доставки<Input name="address" maxLength={500} defaultValue={p.address} autoComplete="street-address" className="mt-1" /></label>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}{note && <p role="status" className="text-sm text-primary sm:col-span-2">{note}</p>}
       <Button type="submit" disabled={busy || q.isLoading} className="w-fit">{busy ? <Loader2 className="animate-spin" /> : <Save />}Сохранить</Button>
-    </form></section>;
+    </form><AccountPrivacy /></section>;
 }

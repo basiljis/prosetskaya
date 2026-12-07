@@ -44,12 +44,12 @@ export function ProjectCatalogue({ projects, works, lang, stickyTop = "top-[120p
     {filtered.length === 0 && <p className="mt-8 text-sm text-muted-foreground">{lang === "ru" ? "Ничего не найдено" : "Nothing found"}</p>}
     <div className="mt-8 grid gap-x-9 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {filtered.map((project) => { const cover = projectCover(project, works); const count = worksForProject(works, project).length; return <article key={project.id} className="min-w-0">
-        <Button asChild variant="artwork" className="group block h-auto w-full whitespace-normal"><Link to="/projects/$projectId" params={{ projectId: project.id }} aria-label={projectTitle(project, lang)}>{cover ? <img src={cover.image} alt={projectTitle(project, lang)} loading="lazy" className="gallery-image transition-transform duration-700 group-hover:scale-[1.015]" /> : <div className="flex h-72 items-center justify-center border border-border text-sm text-muted-foreground">{projectTitle(project, lang)}</div>}</Link></Button>
+        <Button asChild variant="artwork" className="group block h-auto w-full whitespace-normal"><Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={() => sessionStorage.setItem("project-back", window.location.pathname + window.location.hash)} aria-label={projectTitle(project, lang)}>{cover ? <img src={cover.image} alt={projectTitle(project, lang)} loading="lazy" className="gallery-image transition-transform duration-700 group-hover:scale-[1.015]" /> : <div className="flex h-72 items-center justify-center border border-border text-sm text-muted-foreground">{projectTitle(project, lang)}</div>}</Link></Button>
         <div className="mt-4 border-t border-border pt-4">
           <p className="mb-2 text-[10px] uppercase text-primary">{project.year && `${project.year} · `}{count} {lang === "ru" ? "изображений" : "images"}</p>
           <h3 className="font-display text-2xl leading-tight">{projectTitle(project, lang)}</h3>
           <p className="mt-3 line-clamp-3 text-xs leading-6 text-muted-foreground">{projectDescription(project, lang)}</p>
-          <Button asChild variant="editorial" className="mt-4 h-auto border-b border-foreground px-0 pb-2 text-xs"><Link to="/projects/$projectId" params={{ projectId: project.id }}>{lang === "ru" ? "Открыть проект" : "Open project"}<ArrowUpRight /></Link></Button>
+          <Button asChild variant="editorial" className="mt-4 h-auto border-b border-foreground px-0 pb-2 text-xs"><Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={() => sessionStorage.setItem("project-back", window.location.pathname + window.location.hash)}>{lang === "ru" ? "Открыть проект" : "Open project"}<ArrowUpRight /></Link></Button>
         </div>
       </article>; })}
     </div>

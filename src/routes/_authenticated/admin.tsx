@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
 import { AdminMessages } from "@/components/admin-messages";
 import { matchesYear, yearOptions } from "@/lib/year-filter";
@@ -60,13 +61,13 @@ function Admin() {
   const [page, setPage] = useState(1);
   useEffect(() => { setWebhook(`${window.location.origin}/api/public/yookassa`); }, []);
   const refresh = (message: string) => {
-    setNote(message); setError("");
+    setNote(message); setError(""); toast.success(message);
     void Promise.all(["admin", "admin-artworks", "admin-projects", "projects", "public-projects", "artworks", "shop", "account", "bell"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   };
   const run = async (action: () => Promise<void>, message: string) => {
     setBusy(true); setNote(""); setError("");
     try { await action(); refresh(message); }
-    catch (err) { setError(err instanceof Error ? err.message : "Изменения не сохранены."); }
+    catch (err) { const message = err instanceof Error ? err.message : "Изменения не сохранены."; setError(message); toast.error(message); }
     finally { setBusy(false); }
   };
   const saveKassa = async (event: FormEvent<HTMLFormElement>) => {

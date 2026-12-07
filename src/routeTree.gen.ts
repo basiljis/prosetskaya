@@ -15,9 +15,12 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BuyRouteImport } from './routes/buy'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as CvRouteImport } from './routes/cv'
+import { Route as DataConsentRouteImport } from './routes/data-consent'
 import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as ExhibitionRouteImport } from './routes/exhibition'
 import { Route as InstructionsRouteImport } from './routes/instructions'
+import { Route as MarketingConsentRouteImport } from './routes/marketing-consent'
+import { Route as PaymentTermsRouteImport } from './routes/payment-terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequisitesRouteImport } from './routes/requisites'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -57,6 +60,11 @@ const CvRoute = CvRouteImport.update({
   path: '/cv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DataConsentRoute = DataConsentRouteImport.update({
+  id: '/data-consent',
+  path: '/data-consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeliveryRoute = DeliveryRouteImport.update({
   id: '/delivery',
   path: '/delivery',
@@ -70,6 +78,16 @@ const ExhibitionRoute = ExhibitionRouteImport.update({
 const InstructionsRoute = InstructionsRouteImport.update({
   id: '/instructions',
   path: '/instructions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketingConsentRoute = MarketingConsentRouteImport.update({
+  id: '/marketing-consent',
+  path: '/marketing-consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentTermsRoute = PaymentTermsRouteImport.update({
+  id: '/payment-terms',
+  path: '/payment-terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -124,9 +142,12 @@ export interface FileRoutesByFullPath {
   '/buy': typeof BuyRoute
   '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
+  '/data-consent': typeof DataConsentRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
   '/instructions': typeof InstructionsRoute
+  '/marketing-consent': typeof MarketingConsentRoute
+  '/payment-terms': typeof PaymentTermsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -143,9 +164,12 @@ export interface FileRoutesByTo {
   '/buy': typeof BuyRoute
   '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
+  '/data-consent': typeof DataConsentRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
   '/instructions': typeof InstructionsRoute
+  '/marketing-consent': typeof MarketingConsentRoute
+  '/payment-terms': typeof PaymentTermsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -164,9 +188,12 @@ export interface FileRoutesById {
   '/buy': typeof BuyRoute
   '/contacts': typeof ContactsRoute
   '/cv': typeof CvRoute
+  '/data-consent': typeof DataConsentRoute
   '/delivery': typeof DeliveryRoute
   '/exhibition': typeof ExhibitionRoute
   '/instructions': typeof InstructionsRoute
+  '/marketing-consent': typeof MarketingConsentRoute
+  '/payment-terms': typeof PaymentTermsRoute
   '/privacy': typeof PrivacyRoute
   '/requisites': typeof RequisitesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -185,9 +212,12 @@ export interface FileRouteTypes {
     | '/buy'
     | '/contacts'
     | '/cv'
+    | '/data-consent'
     | '/delivery'
     | '/exhibition'
     | '/instructions'
+    | '/marketing-consent'
+    | '/payment-terms'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -204,9 +234,12 @@ export interface FileRouteTypes {
     | '/buy'
     | '/contacts'
     | '/cv'
+    | '/data-consent'
     | '/delivery'
     | '/exhibition'
     | '/instructions'
+    | '/marketing-consent'
+    | '/payment-terms'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -224,9 +257,12 @@ export interface FileRouteTypes {
     | '/buy'
     | '/contacts'
     | '/cv'
+    | '/data-consent'
     | '/delivery'
     | '/exhibition'
     | '/instructions'
+    | '/marketing-consent'
+    | '/payment-terms'
     | '/privacy'
     | '/requisites'
     | '/reset-password'
@@ -245,9 +281,12 @@ export interface RootRouteChildren {
   BuyRoute: typeof BuyRoute
   ContactsRoute: typeof ContactsRoute
   CvRoute: typeof CvRoute
+  DataConsentRoute: typeof DataConsentRoute
   DeliveryRoute: typeof DeliveryRoute
   ExhibitionRoute: typeof ExhibitionRoute
   InstructionsRoute: typeof InstructionsRoute
+  MarketingConsentRoute: typeof MarketingConsentRoute
+  PaymentTermsRoute: typeof PaymentTermsRoute
   PrivacyRoute: typeof PrivacyRoute
   RequisitesRoute: typeof RequisitesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -301,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/data-consent': {
+      id: '/data-consent'
+      path: '/data-consent'
+      fullPath: '/data-consent'
+      preLoaderRoute: typeof DataConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/delivery': {
       id: '/delivery'
       path: '/delivery'
@@ -320,6 +366,20 @@ declare module '@tanstack/react-router' {
       path: '/instructions'
       fullPath: '/instructions'
       preLoaderRoute: typeof InstructionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketing-consent': {
+      id: '/marketing-consent'
+      path: '/marketing-consent'
+      fullPath: '/marketing-consent'
+      preLoaderRoute: typeof MarketingConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payment-terms': {
+      id: '/payment-terms'
+      path: '/payment-terms'
+      fullPath: '/payment-terms'
+      preLoaderRoute: typeof PaymentTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -408,9 +468,12 @@ const rootRouteChildren: RootRouteChildren = {
   BuyRoute: BuyRoute,
   ContactsRoute: ContactsRoute,
   CvRoute: CvRoute,
+  DataConsentRoute: DataConsentRoute,
   DeliveryRoute: DeliveryRoute,
   ExhibitionRoute: ExhibitionRoute,
   InstructionsRoute: InstructionsRoute,
+  MarketingConsentRoute: MarketingConsentRoute,
+  PaymentTermsRoute: PaymentTermsRoute,
   PrivacyRoute: PrivacyRoute,
   RequisitesRoute: RequisitesRoute,
   ResetPasswordRoute: ResetPasswordRoute,

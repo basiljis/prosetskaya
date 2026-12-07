@@ -9,6 +9,6 @@ export function AnchorScroll() {
     const run = () => { if (!scrollToGallerySection(location.hash) && attempts++ < 20) timer = window.setTimeout(run, 100); };
     timer = window.setTimeout(run, 120);
     return () => clearTimeout(timer);
-  }, [location.pathname, location.hash, location.key]);
+  }, [location.pathname, location.hash, location.state.__TSR_key]);
   return null;
 }

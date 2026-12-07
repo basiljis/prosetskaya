@@ -51,7 +51,7 @@ export const createOrder = createServerFn({ method: "POST" })
         Authorization: "Basic " + btoa(`${creds.yookassa_shop_id}:${creds.yookassa_secret_key}`),
       },
       body: JSON.stringify({
-        amount: { value: amount!.toFixed(2), currency: "RUB" },
+        amount: { value: (amount ?? 0).toFixed(2), currency: "RUB" },
         capture: true,
         confirmation: { type: "redirect", return_url: data.returnUrl },
         description: `Картина «${data.artworkTitle}»`.slice(0, 128),

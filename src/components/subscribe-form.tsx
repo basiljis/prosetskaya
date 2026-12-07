@@ -1,25 +1,18 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/backend/client";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { db } from "@/lib/extra-db";
+import { z } from "zod";
 import type { Lang } from "@/lib/artworks";
-
 export function SubscribeForm({ lang }: { lang: Lang }) {
-  const ru = lang === "ru";
-  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
-    setState("busy");
-    const { error } = await supabase.rpc("subscribe", { _email: email, _lang: lang });
-    setState(error ? "error" : "done");
-  };
-  return <form onSubmit={submit} className="max-w-md">
-    <p className="text-xs uppercase tracking-wide opacity-60">{ru ? "Подписаться на обновления" : "Subscribe to updates"}</p>
-    <p className="mt-2 text-xs leading-6 opacity-60">{ru ? "Новые работы и выставки — раз в месяц, без спама." : "New works and exhibitions — monthly, no spam."}</p>
-    {state === "done" ? <p className="mt-4 flex items-center gap-2 text-sm"><Check className="size-4" />{ru ? "Вы подписаны. Управлять подпиской можно в личном кабинете." : "You're subscribed. Manage it in your account."}</p> :
-    <div className="mt-4 flex items-center border-b border-footer-foreground/50">
-      <input name="email" type="email" required maxLength={254} placeholder="email@example.com" aria-label="Email" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-footer-foreground outline-none placeholder:text-footer-foreground/40" />
-      <button type="submit" disabled={state === "busy"} aria-label={ru ? "Подписаться" : "Subscribe"} className="flex items-center gap-2 py-2 pl-3 text-sm">{state === "busy" ? <Loader2 className="size-4 animate-spin" /> : <>{ru ? "Подписаться" : "Subscribe"}<ArrowRight className="size-4" /></>}</button>
-    </div>}
-    {state === "error" && <p role="alert" className="mt-2 text-xs text-destructive">{ru ? "Не удалось подписаться. Проверьте адрес." : "Could not subscribe. Check the address."}</p>}
-  </form>;
+  const ru = lang === "ru"; const [state, setState] = useState("idle"); const [email, setEmail] = useState(""); const [open, setOpen] = useState(false); const [consent, setConsent] = useState(false);
+  const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const value = String(new FormData(e.currentTarget).get("email") ?? "").trim(); if (!z.string().email().max(255).safeParse(value).success) { setState("error"); return; } setEmail(value); setConsent(false); setOpen(true); };
+  const confirm = async () => { if (!consent) return; setState("busy"); const { error } = await db.rpc("subscribe_with_consent", { _email: email, _lang: lang, _consent: true }); setState(error ? "error" : "done"); if (!error) setOpen(false); };
+  return <><form onSubmit={submit} className="max-w-md"><p className="text-xs uppercase opacity-60">{ru ? "Подписаться на обновления" : "Subscribe to updates"}</p><p className="mt-2 text-xs leading-6 opacity-60">{ru ? "Новые работы и выставки" : "New works and exhibitions"}</p>
+    {state === "done" ? <p role="status" className="mt-4 flex items-center gap-2 text-xs"><Check />{ru ? "Вы подписаны" : "Subscribed"}</p> : <div className="mt-3 flex items-center border-b border-footer-foreground/50"><input name="email" type="email" required maxLength={255} placeholder="email@example.com" aria-label="Email" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-footer-foreground outline-none" /><Button variant="artwork" type="submit" title={ru ? "Подписаться" : "Subscribe"} aria-label={ru ? "Подписаться" : "Subscribe"} className="text-footer-foreground"><ArrowRight /></Button></div>}
+    {state === "error" && <p role="alert" className="mt-2 text-xs text-destructive">{ru ? "Подписка не сохранена. Попробуйте позже." : "Could not save subscription."}</p>}
+  </form><Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[120] bg-foreground/50" /><Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[121] w-[min(92vw,440px)] -translate-x-1/2 -translate-y-1/2 bg-background p-6 text-foreground"><Dialog.Title className="font-display text-3xl">{ru ? "Подписка на новости" : "News subscription"}</Dialog.Title><p className="mt-4 text-sm leading-7">{ru ? "Отдельное согласие нужно для писем о работах, выставках и предложениях художницы. Отказаться можно в кабинете или через «Контакты»." : "Consent covers emails about artworks, exhibitions and offers. You can unsubscribe in your account or contact Yulia."}</p><label className="mt-5 flex items-start gap-3 text-xs"><Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} /><span>{ru ? "Согласен(на) на " : "I agree to "}<Link to="/marketing-consent" target="_blank" className="underline">{ru ? "рекламную рассылку" : "marketing emails"}</Link></span></label><div className="mt-6 flex gap-2"><Button variant="outline" onClick={() => setOpen(false)}>{ru ? "Отмена" : "Cancel"}</Button><Button disabled={!consent || state === "busy"} onClick={() => void confirm()}>{state === "busy" && <Loader2 className="animate-spin" />}{ru ? "Подтвердить подписку" : "Confirm"}</Button></div></Dialog.Content></Dialog.Portal></Dialog.Root></>;
 }
