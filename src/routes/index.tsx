@@ -25,7 +25,7 @@ import { nextArtworkIndex } from "@/lib/gallery-navigation";
 import { InquiryDialog } from "@/components/inquiry-dialog";
 import { availability, boutique } from "@/lib/boutique";
 import { ContactDialog } from "@/components/contact-dialog";
-import cvPdf from "@/assets/prosetskaya-cv.pdf.asset.json";
+import cvPdf from "@/assets/prosetskaya-cv-updated.pdf.asset.json";
 import { CheckoutDialog } from "@/components/checkout-dialog";
 import { useShop } from "@/hooks/use-shop";
 import { rub } from "@/lib/shop";

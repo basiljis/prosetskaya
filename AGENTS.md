@@ -32,3 +32,9 @@
 - Icon-button hints come from one global HintLayer in __root that styles title/aria-label, so new buttons get tooltips by setting title.
 - Exhibition painting clicks use the shared ArtworkViewer with optional purchase actions; pause scene input while it is open to preserve the visitor's position and avoid competing keyboard handlers.
 - Scope homepage project highlights through projectsForDisplay; the full projects page keeps the complete live catalogue so omitted homepage categories remain accessible.
+- Shared SiteHeader/SiteFooter and browser preferences frame content pages; anchor positioning measures the marker's static position so repeated navigation is reliable.
+- Designer colour metadata stays separate from artwork rows; size and palette predicates are shared by collection and exhibition.
+- External-database additions ship as ordered SQL Editor exports; never redirect them to the paused managed database.
+- Contact and guest-purchase RPCs validate inputs and expose insert-only execution; the admin inbox reads through authenticated RLS.
+- Analytics uses one consent module; Metrika initializes only after analytics consent and is destroyed on withdrawal, without a noscript bypass.
+- Account deletion requires an owner request and admin confirmation; retain accounts with orders for financial-record review before deletion.

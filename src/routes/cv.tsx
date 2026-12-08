@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useShop } from "@/hooks/use-shop";
 import { resolveCv } from "@/lib/cv";
-import cvPdf from "@/assets/prosetskaya-cv.pdf.asset.json";
+import cvPdf from "@/assets/prosetskaya-cv-updated.pdf.asset.json";
 import portraitAsset from "@/assets/prosetskaya/portrait.jpg.asset.json";
 import { artist, type Lang } from "@/lib/artworks";
 
