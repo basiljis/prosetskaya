@@ -20,6 +20,7 @@ export type Database = {
           price: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           price?: number | null
@@ -57,6 +58,7 @@ export type Database = {
           width: number
           year: string
         }
+        ComputedFields: never
         Insert: {
           catalogue_only?: boolean
           categories?: string[]
@@ -121,6 +123,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -146,6 +149,7 @@ export type Database = {
           title_en: string
           title_ru: string
         }
+        ComputedFields: never
         Insert: {
           body_en?: string
           body_ru?: string
@@ -190,6 +194,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           artwork_id: string
@@ -235,6 +240,7 @@ export type Database = {
           referrer: string
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device?: string
@@ -260,6 +266,7 @@ export type Database = {
           yookassa_secret_key: string
           yookassa_shop_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           updated_at?: string
@@ -289,6 +296,7 @@ export type Database = {
           updated_at: string
           year: string
         }
+        ComputedFields: never
         Insert: {
           cover_artwork_id?: string | null
           description_en?: string
@@ -321,39 +329,40 @@ export type Database = {
       }
       site_settings: {
         Row: {
-          collection_directions: Json
+          collection_directions: NonNullable<Json>
           collection_menu_position: string
           cv: Json | null
-          genres: Json
+          genres: NonNullable<Json>
           id: number
           online_payment_enabled: boolean
           show_prices: boolean
           show_style_filter: boolean
-          styles: Json
+          styles: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          collection_directions?: Json
+          collection_directions?: NonNullable<Json>
           collection_menu_position?: string
           cv?: Json | null
-          genres?: Json
+          genres?: NonNullable<Json>
           id?: number
           online_payment_enabled?: boolean
           show_prices?: boolean
           show_style_filter?: boolean
-          styles?: Json
+          styles?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
-          collection_directions?: Json
+          collection_directions?: NonNullable<Json>
           collection_menu_position?: string
           cv?: Json | null
-          genres?: Json
+          genres?: NonNullable<Json>
           id?: number
           online_payment_enabled?: boolean
           show_prices?: boolean
           show_style_filter?: boolean
-          styles?: Json
+          styles?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -366,6 +375,7 @@ export type Database = {
           subscribed: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -388,6 +398,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -406,7 +417,7 @@ export type Database = {
     }
     Functions: {
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -430,7 +441,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      reserved_artworks: { Args: never; Returns: string[] }
+      reserved_artworks: { Args: Record<PropertyKey, never>; Returns: string[] }
       set_my_subscription: { Args: { _on: boolean }; Returns: undefined }
       subscribe: {
         Args: { _email: string; _lang?: string }
