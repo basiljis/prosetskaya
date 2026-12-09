@@ -15,11 +15,13 @@ describe("exhibition layout", () => {
     }
   });
 });
-it("starts on the right wall and walks right-to-left across the back wall", () => {
+it("starts on the left wall and walks clockwise, left-to-right across the back wall", () => {
   const r = layoutRoom(Array.from({ length: 9 }, (_, i) => w(`a${i}`)));
-  expect(r.hung[0]?.wall).toBe("right");
+  expect(r.hung[0]?.wall).toBe("left");
   expect(r.hung[1]?.z).toBeLessThan(r.hung[0]?.z ?? 0);
   const back = r.hung.filter((h) => h.wall === "back");
-  expect(back[1]?.x).toBeLessThan(back[0]?.x ?? 0);
-  expect(r.hung.at(-1)?.wall).toBe("left");
+  expect(back[1]?.x).toBeGreaterThan(back[0]?.x ?? 0);
+  expect(r.hung.at(-1)?.wall).toBe("right");
+  const right = r.hung.filter((h) => h.wall === "right");
+  expect(right[1]?.z).toBeGreaterThan(right[0]?.z ?? 0);
 });

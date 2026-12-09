@@ -1,4 +1,7 @@
 import { AccountProfile } from "@/components/account-profile";
+import { AccountEmpty, AccountSummary } from "@/components/account-ui";
+import { useIdentity } from "@/hooks/use-identity";
+import { CreditCard, Heart, Mail, Package, Sofa, UserRound } from "lucide-react";
 import { AccountInteriors } from "@/components/account-interiors";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,40 +52,45 @@ function Account() {
     return { email: user.email, orders: orders.data ?? [], admin: !!admin.data, subscribed: !!sub.data?.subscribed };
   } });
   const data = q.data;
+  const me = useIdentity();
+  const setTab = (tab: string) => void tabNavigate({ search: { tab } });
+  const tab = "group h-10 shrink-0 gap-2 rounded-full border border-transparent px-4 text-xs text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none sm:text-sm [&_svg]:size-4";
   const signOut = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); void navigate({ to: "/auth", replace: true }); };
   return <SimplePage title="Личный кабинет" kicker="Личный кабинет" wide>
 
     {q.isError && <p role="alert" className="mt-5 text-sm text-destructive">Не удалось загрузить кабинет. <Button variant="editorial" onClick={() => q.refetch()}>Повторить</Button></p>}
-    <Tabs value={search.tab ?? "orders"} onValueChange={(tab) => void tabNavigate({ search: { tab } })} className="mt-8 min-h-[420px]">
-      <TabsList className="flex h-auto w-full justify-start overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
-        <TabsTrigger value="orders" className="h-12 rounded-none text-xs sm:text-sm">Заказы ({data?.orders.length ?? 0})</TabsTrigger>
-        <TabsTrigger value="favorites" className="h-12 rounded-none text-xs sm:text-sm">Избранное ({liked.length})</TabsTrigger>
-        <TabsTrigger value="profile" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Персональные данные</TabsTrigger>
-        <TabsTrigger value="interiors" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Мой интерьер</TabsTrigger>
-        <TabsTrigger value="payment" className="h-12 shrink-0 rounded-none text-xs sm:text-sm">Оплата и возврат</TabsTrigger>
-        <TabsTrigger value="subscription" className="h-12 rounded-none text-xs sm:text-sm">Подписка</TabsTrigger>
+    <AccountSummary name={me?.name ?? ""} email={data?.email ?? me?.email ?? ""} avatar={me?.avatar ?? ""} admin={!!data?.admin} onTab={setTab} onSignOut={() => void signOut()} stats={[{ label: "Заказы", value: String(data?.orders.length ?? 0), tab: "orders" }, { label: "Избранное", value: String(liked.length), tab: "favorites" }, { label: "Рассылка", value: data?.subscribed ? "Да" : "Нет", tab: "subscription" }]} />
+    <Tabs value={search.tab ?? "orders"} onValueChange={setTab} className="mt-6 min-h-[420px]">
+      <TabsList className="-mx-5 flex h-auto w-auto justify-start gap-1.5 overflow-x-auto rounded-none bg-transparent px-5 py-1 [scrollbar-width:none] md:mx-0 md:px-0">
+        <TabsTrigger value="orders" className={tab}><Package />Заказы</TabsTrigger>
+        <TabsTrigger value="favorites" className={tab}><Heart />Избранное</TabsTrigger>
+        <TabsTrigger value="interiors" className={tab}><Sofa />Мой интерьер</TabsTrigger>
+        <TabsTrigger value="profile" className={tab}><UserRound />Персональные данные</TabsTrigger>
+        <TabsTrigger value="payment" className={tab}><CreditCard />Оплата и возврат</TabsTrigger>
+        <TabsTrigger value="subscription" className={tab}><Mail />Подписка</TabsTrigger>
       </TabsList>
       <TabsContent value="orders" className="mt-8 min-h-[420px]">
         {q.isLoading && <p role="status" className="text-sm">Загрузка заказов…</p>}
-        {data?.orders.length === 0 && <p className="text-sm text-muted-foreground">Заказов пока нет. <Link to="/" hash="works" className="underline">Перейти в галерею</Link></p>}
-        <div className="mt-5 grid grid-cols-[1fr_auto] border-y border-border py-3 text-xs text-muted-foreground"><span>Картина · Дата · Сумма</span><span>Статус</span></div>
-        <ul className="border-t border-border">{data?.orders.map((o) => { const w = artworks.find((a) => a.id === o.artwork_id); return <li key={o.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-5 border-b border-border py-5 md:grid-cols-[96px_minmax(0,1fr)_auto]">
+        <h2 className="font-display text-3xl">Заказы</h2>
+        {data?.orders.length === 0 && <div className="mt-5"><AccountEmpty icon={<Package />} title="Заказов пока нет" text="Здесь появятся ваши заявки на покупку и их статусы. Статус обновляется автоматически, когда Юлия обработает заявку." action={<Button asChild variant="outline" className="rounded-full"><Link to="/" hash="works">Перейти в галерею</Link></Button>} /></div>}
+        {!!data?.orders.length && <div className="mt-5 hidden grid-cols-[96px_minmax(0,1fr)_auto] gap-5 border-b border-border pb-3 text-xs text-muted-foreground md:grid"><span>Картина</span><span>Название · способ · дата · сумма</span><span>Статус</span></div>}
+        <ul>{data?.orders.map((o) => { const w = artworks.find((a) => a.id === o.artwork_id); return <li key={o.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-5 border-b border-border py-5 md:grid-cols-[96px_minmax(0,1fr)_auto]">
           {w ? <img src={w.image} alt={o.artwork_title} className="aspect-square w-full object-contain" /> : <span />}
           <div><p className="font-display text-2xl">{o.artwork_title}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{methodLabel[o.method]} · {new Date(o.created_at).toLocaleDateString("ru-RU")} · {rub(o.amount)}</p></div>
-          <div className="col-start-2 md:col-start-auto md:max-w-60 md:text-right"><p className="text-sm font-medium text-primary">{statusLabel[o.status] ?? o.status}</p><p className="mt-2 text-xs text-muted-foreground">Обновлён {new Date(o.updated_at).toLocaleString("ru-RU")}</p></div>
+          <div className="col-start-2 md:col-start-auto md:max-w-60 md:text-right"><p className="inline-block rounded-full border border-primary px-3 py-1 text-xs font-medium text-primary">{statusLabel[o.status] ?? o.status}</p><p className="mt-2 text-xs text-muted-foreground">Обновлён {new Date(o.updated_at).toLocaleString("ru-RU")}</p></div>
         </li>; })}</ul>
       </TabsContent>
       <TabsContent value="favorites" className="mt-8 min-h-[420px]">
-        <div className="mb-5 border-y border-border py-3 text-xs text-muted-foreground">Картина · Название · Год · Размер</div>
-        {liked.length === 0 ? <p className="text-sm text-muted-foreground">В избранном пока нет картин.</p> : <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">{liked.map((w, i) => <li key={w.id}>
+        <h2 className="mb-5 font-display text-3xl">Избранное</h2>
+        {liked.length === 0 ? <AccountEmpty icon={<Heart />} title="В избранном пока пусто" text="Нажмите на сердечко рядом с названием картины — она сохранится здесь, и её можно будет примерить в своём интерьере." action={<Button asChild variant="outline" className="rounded-full"><Link to="/" hash="works">Выбрать картины</Link></Button>} /> : <ul className="grid grid-cols-2 gap-5 md:grid-cols-4 xl:grid-cols-5">{liked.map((w, i) => <li key={w.id}>
           <Button variant="artwork" onClick={() => setViewer(i)} className="h-auto w-full p-0" title={`Открыть ${w.ru}`}><img src={w.image} alt={w.ru} loading="lazy" className="aspect-[4/5] w-full object-contain" /></Button>
           <div className="mt-2 flex items-start justify-between gap-2"><p className="text-sm">{w.ru}</p><FavoriteButton id={w.id} lang="ru" /></div><p className="text-xs text-muted-foreground">{[w.year, w.size].filter(Boolean).join(" · ")}</p>
         </li>)}</ul>}
       </TabsContent>
       <TabsContent value="subscription" className="mt-8 min-h-[420px]"><h2 className="font-display text-3xl">Подписка</h2>
-        <label className="mt-5 flex max-w-xl cursor-pointer items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Я даю отдельное согласие на рекламную рассылку о новых работах, выставках и предложениях художницы. Отозвать его можно, сняв эту отметку. <Link to="/marketing-consent" target="_blank" className="underline">Полный текст согласия</Link></span></label>
+        <label className="mt-5 flex max-w-2xl cursor-pointer items-start gap-3 rounded-lg border border-border p-5 text-sm leading-6"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Я даю отдельное согласие на рекламную рассылку о новых работах, выставках и предложениях художницы. Отозвать его можно, сняв эту отметку. <Link to="/marketing-consent" target="_blank" className="underline">Полный текст согласия</Link></span></label>
       </TabsContent>
-      <TabsContent value="payment" className="mt-8 min-h-[420px]"><h2 className="font-display text-3xl">Оплата и возврат</h2><p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Условия покупки согласуются в договоре. Для отмены или возврата направьте обращение с номером заказа.</p><div className="mt-5 flex flex-wrap gap-5 text-sm"><Link to="/payment-terms" className="underline">Условия покупки, оплаты и возврата</Link><Link to="/contacts" className="underline">Написать Юлии</Link></div></TabsContent>
+      <TabsContent value="payment" className="mt-8 min-h-[420px]"><h2 className="font-display text-3xl">Оплата и возврат</h2><div className="mt-5 max-w-2xl rounded-lg border border-border p-5"><p className="text-sm leading-7 text-muted-foreground">Условия покупки согласуются в договоре. Для отмены или возврата направьте обращение с номером заказа.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild variant="outline" className="rounded-full"><Link to="/payment-terms">Условия покупки, оплаты и возврата</Link></Button><Button asChild variant="ghost" className="rounded-full"><Link to="/contacts">Написать Юлии</Link></Button></div></div></TabsContent>
       <TabsContent value="profile" className="mt-8 min-h-[420px]"><AccountProfile /></TabsContent>
       <TabsContent value="interiors" className="mt-8 min-h-[420px]"><AccountInteriors liked={liked} /></TabsContent>
     </Tabs>
