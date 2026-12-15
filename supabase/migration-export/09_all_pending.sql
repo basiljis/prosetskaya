@@ -2,8 +2,9 @@
 -- Как выполнить: SQL Editor → New query → вставить ВЕСЬ этот файл → Run. Повторный запуск безопасен.
 -- Не копируйте строки EOF или команды терминала.
 
--- Закрытое хранилище фото (картины, аватары, фото интерьеров).
-INSERT INTO storage.buckets (id, name, public) VALUES ('artworks', 'artworks', false) ON CONFLICT (id) DO NOTHING;
+-- Отдельно создать закрытое хранилище artworks через Storage API:
+-- node scripts/setup-storage.mjs (секрет только в EXTERNAL_SUPABASE_SECRET_KEY).
+-- SQL не создаёт хранилище; этот файл задаёт права доступа к фото.
 
 -- ===== 05_profiles_interiors.sql =====
 -- Выполнить целиком в SQL Editor вашей внешней базы после 01–03.

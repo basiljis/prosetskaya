@@ -42,6 +42,7 @@ import { ExpandableText } from "@/components/expandable-text";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
+    { name: "yandex-verification", content: "2e71c39c7d892056" },
     { property: "og:url", content: "https://prosetskaya.ru/" },
     { title: "Юлия Просецкая — галерея живописи и цифрового искусства" },
     { name: "description", content: "Галерея художницы Юлии Просецкой: живопись, пейзажи, цифровое искусство, графика и флуоресцентные работы. Биография и контакты художницы." },

@@ -1,3 +1,4 @@
+import { isProjectRequest } from "@/lib/admin-filters";
 import { db, type ContactMessage } from "@/lib/extra-db";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
@@ -46,9 +47,9 @@ export function NotificationBell() {
     </Button>
   </PopoverTrigger><PopoverContent align="end" className="z-[110] w-[min(320px,90vw)]">
     <p className="mb-3 text-xs uppercase text-muted-foreground">{user.admin ? "Новые заявки" : "Мои заказы"}</p>
-    {orders.isError ? <p role="alert" className="text-xs text-destructive">Не удалось загрузить уведомления.</p> : orders.isLoading ? <p className="text-xs">Загрузка…</p> : rows.length === 0 ? <p className="text-xs text-muted-foreground">Нет уведомлений</p> : <ul className="max-h-72 space-y-3 overflow-y-auto">{rows.map((o) => <li key={o.id} className="border-b border-border pb-3 text-sm last:border-0"><p className="font-medium">{o.artwork_title}</p><p className="mt-1 text-xs text-muted-foreground">{user.admin ? `${o.customer_name} · ` : ""}{statusLabel[o.status] ?? o.status}</p></li>)}</ul>}
-    {user.admin && messages.data?.map((m) => <Link key={m.id} to="/admin" className="mt-3 block border-t border-border pt-2 text-xs" onClick={() => toggle(false)}><b>{m.name}</b><p className="mt-1 truncate">{m.topic || m.message}</p></Link>)}
-    {user.admin && deletions.data?.map((d) => <Link to="/admin" key={d.id} className="mt-3 block text-xs text-primary">Запрос удаления персональных данных</Link>)}
-    <Button asChild variant="editorial" className="mt-3 px-0 text-xs"><Link to={user.admin ? "/admin" : "/account"} onClick={() => toggle(false)}>{user.admin ? "Открыть заявки" : "Мои заказы"}</Link></Button>
+    {orders.isError ? <p role="alert" className="text-xs text-destructive">Не удалось загрузить уведомления.</p> : orders.isLoading ? <p className="text-xs">Загрузка…</p> : rows.length === 0 ? <p className="text-xs text-muted-foreground">Нет уведомлений</p> : <ul className="max-h-72 space-y-3 overflow-y-auto">{rows.map((o) => <li key={o.id} className="border-b border-border pb-3 text-sm last:border-0"><Link to={user.admin ? "/admin" : "/account"} search={user.admin ? { tab: "orders", request: "purchases" } : { tab: "orders" }} onClick={() => toggle(false)} className="font-medium hover:text-primary">{o.artwork_title}</Link><p className="mt-1 text-xs text-muted-foreground">{user.admin ? `${o.customer_name} · ` : ""}{statusLabel[o.status] ?? o.status}</p></li>)}</ul>}
+    {user.admin && messages.data?.map((m) => <Link key={m.id} to="/admin" search={{ tab: "orders", request: isProjectRequest(m) ? "projects" : "messages" }} className="mt-3 block border-t border-border pt-2 text-xs" onClick={() => toggle(false)}><b>{m.name}</b><p className="mt-1 truncate">{m.topic || m.message}</p></Link>)}
+    {user.admin && deletions.data?.map((d) => <Link to="/admin" search={{ tab: "orders", request: "messages" }} key={d.id} className="mt-3 block text-xs text-primary">Запрос удаления персональных данных</Link>)}
+    <Button asChild variant="editorial" className="mt-3 px-0 text-xs"><Link to={user.admin ? "/admin" : "/account"} search={user.admin ? { tab: "orders", request: "purchases" } : { tab: "orders" }} onClick={() => toggle(false)}>{user.admin ? "Открыть заявки" : "Мои заказы"}</Link></Button>
   </PopoverContent></Popover>;
 }

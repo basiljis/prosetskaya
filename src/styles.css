@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @source "../src";
 
+@font-face { font-family: "Futura PT"; src: url("/__l5e/assets-v1/5d9ecb83-bb38-4d30-b0c8-92ac58bbe28f/futura-pt-book.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -20,6 +22,7 @@
 
 @theme inline {
   --font-sans: "Manrope", sans-serif;
+  --font-menu: "Futura PT", "Manrope", sans-serif;
   --font-display: "Cormorant Garamond", serif;
   --color-viewer-dark: var(--viewer-dark);
   --color-viewer-dark-foreground: var(--viewer-dark-foreground);

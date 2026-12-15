@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown, Eye, EyeOff, Loader2, Save } from "lucide-react";
+import { ChevronDown, Download, RotateCw, Upload, Eye, EyeOff, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveAdminArtwork, saveAdminPrice } from "@/lib/admin";
+import { uploadImage } from "@/lib/uploads";
+import { downloadArtwork, rotateImage } from "@/lib/artwork-image";
 import type { ArtworkRow } from "@/lib/artwork-rows";
 import { categories } from "@/lib/artworks";
 import { copy } from "@/lib/gallery-copy";
@@ -13,14 +15,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const fields = [["title_ru", "Название (RU)"], ["title_en", "Название (EN)"], ["year", "Год"], ["size", "Размер, см"], ["medium_ru", "Техника (RU)"], ["medium_en", "Техника (EN)"]] as const;
 
-export function AdminPriceEditor({ work, price, onSaved, projects = [] }: { work: ArtworkRow; price: number | null; projects?: readonly Project[]; onSaved: (message: string) => void }) {
+export function AdminPriceEditor({ work, price, onSaved, projects = [], initiallyOpen = false }: { initiallyOpen?: boolean; work: ArtworkRow; price: number | null; projects?: readonly Project[]; onSaved: (message: string) => void }) {
   const shopData = useShop().data;
   const genreTerms = shopData?.genres ?? resolveTerms([], genreDefaults);
   const styleTerms = shopData?.styles ?? resolveTerms([], styleDefaults);
   const [value, setValue] = useState(price?.toString() ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [projectId, setProjectId] = useState(work.project_id ?? "none");
   const [interior, setInterior] = useState(work.interior_enabled === true ? "on" : work.interior_enabled === false ? "off" : "inherit");
   useEffect(() => { setValue(price?.toString() ?? ""); }, [price]);
@@ -40,7 +42,11 @@ export function AdminPriceEditor({ work, price, onSaved, projects = [] }: { work
     const categories = [...new Set([...memberships, category, ...(projectId !== "none" ? ["projects"] : [])])];
     void act(() => saveAdminArtwork(work.id, { title_ru: get("title_ru") || work.title_ru, title_en: get("title_en"), year: get("year"), size: get("size"), medium_ru: get("medium_ru"), medium_en: get("medium_en"), category, categories, source_availability: availability || null, sort_order: Number(get("sort_order")) || 0, project_id: projectId === "none" ? null : projectId, interior_enabled: interior === "inherit" ? null : interior === "on", genre: get("genre") || null, style: get("style") || null }), "Картина сохранена");
   };
-  return <li className={`border-b border-border py-5 ${work.hidden ? "opacity-60" : ""}`}>
+  const replacePhoto = async (file: File) => {
+    const img = await uploadImage(file, "works");
+    await saveAdminArtwork(work.id, { image_url: img.url, width: img.width, height: img.height });
+  };
+  return <li id={`edit-${work.id}`} className={`border-b border-border py-5 ${work.hidden ? "opacity-60" : ""}`}>
     <div className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-4 sm:grid-cols-[72px_minmax(0,1fr)_180px_auto]">
       <img src={work.image_url} alt={work.title_ru} loading="lazy" className="h-20 w-full bg-muted/40 object-contain" />
       <div className="min-w-0"><p className="text-sm font-medium">{work.title_ru}{work.hidden && <span className="ml-2 text-xs text-muted-foreground">· скрыта</span>}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{copy.ru.categories[work.category as keyof typeof copy.ru.categories] ?? work.category} · {work.year} · {work.size || <span className="text-destructive">нет размера</span>}{work.genre ? ` · ${genreTerms.find((g) => g.key === work.genre)?.ru ?? ""}` : ""}</p></div>
@@ -53,6 +59,11 @@ export function AdminPriceEditor({ work, price, onSaved, projects = [] }: { work
         <Button type="button" variant="outline" className="h-11" onClick={() => setOpen(!open)} aria-expanded={open}>Изменить<ChevronDown className={open ? "rotate-180" : ""} /></Button>
       </div>
     </div>
+    {open && <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
+      <Button asChild variant="outline" disabled={busy}><label className="cursor-pointer"><Upload />Заменить фото<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void act(() => replacePhoto(f), "Фото картины обновлено"); e.target.value = ""; }} /></label></Button>
+      <Button variant="outline" disabled={busy} onClick={() => void act(async () => replacePhoto(await rotateImage(work.image_url)), "Картина повёрнута по часовой стрелке")}><RotateCw />Повернуть на 90°</Button>
+      <Button variant="outline" disabled={busy} onClick={() => void downloadArtwork(work.image_url, work.title_ru).catch(() => setError("Не удалось скачать фото."))}><Download />Скачать фото</Button>
+    </div>}
     {open && <form onSubmit={submitInfo} className="mt-5 grid gap-3 bg-muted/40 p-4 sm:grid-cols-2">
       {fields.map(([k, label]) => <label key={k} className="text-xs text-muted-foreground">{label}<Input name={k} defaultValue={work[k]} disabled={busy} className="mt-1 h-10 bg-card text-foreground shadow-none" /></label>)}
       <label className="text-xs text-muted-foreground">Коллекция<select name="category" defaultValue={work.category} className="mt-1 h-10 w-full border border-input bg-card px-2 text-sm text-foreground">{categories.filter((c) => c !== "all").map((c) => <option key={c} value={c}>{copy.ru.categories[c]}</option>)}</select></label>

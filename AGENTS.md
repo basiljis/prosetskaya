@@ -38,3 +38,7 @@
 - Contact and guest-purchase RPCs validate inputs and expose insert-only execution; the admin inbox reads through authenticated RLS.
 - Analytics uses one consent module; Metrika initializes only after analytics consent and is destroyed on withdrawal, without a noscript bypass.
 - Account deletion requires an owner request and admin confirmation; retain accounts with orders for financial-record review before deletion.
+- Account tabs share AccountEmpty/AccountCard/AccountSummary primitives so mobile forms and empty states remain consistent.
+- Admin navigation and targeted artwork editing use validated tab/request/artwork search parameters so notification and artwork links open the intended screen.
+- Rotate artwork images in the browser and persist a replacement image with updated dimensions, avoiding an extra schema field that older deployments lack.
+- External recovery exports may combine earlier SQL files, but bucket creation stays on the Storage API via setup-storage.mjs.

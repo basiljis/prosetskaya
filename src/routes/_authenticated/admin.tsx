@@ -1,6 +1,9 @@
 import { toast } from "sonner";
 import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
 import { AdminMessages } from "@/components/admin-messages";
+import { db } from "@/lib/extra-db";
+import { matchesPrice, isProjectRequest, pendingPurchases } from "@/lib/admin-filters";
+import { loadContactMessages } from "@/lib/admin";
 import { matchesYear, yearOptions } from "@/lib/year-filter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +32,7 @@ import { methodLabel, rub, statusLabel } from "@/lib/shop";
 import { loadAdminArtworks, loadAdminData, loadAdminProjects, saveAdminOrderStatus, saveAdminPayment, saveAdminSetting, saveCollectionMenuPosition, saveSiteJson } from "@/lib/admin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string; request?: string; artwork?: string } => ({ ...(typeof s["tab"] === "string" ? { tab: s["tab"] } : {}), ...(typeof s["request"] === "string" ? { request: s["request"] } : {}), ...(typeof s["artwork"] === "string" ? { artwork: s["artwork"] } : {}) }),
   head: () => ({ meta: [
     { title: "Админ-панель — Юлия Просецкая" },
     { name: "description", content: "Управление ценами, оплатой и заказами." },
@@ -42,6 +46,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
+  const selection = Route.useSearch();
+  const navigateTab = Route.useNavigate();
+  const [priceFilter, setPriceFilter] = useState("all");
+  const messages = useQuery({ queryKey: ["contact-messages"], queryFn: loadContactMessages, refetchInterval: 15000 });
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -81,7 +89,10 @@ function Admin() {
   if (!data) return <SimplePage title="Нет доступа"><LockKeyhole className="mt-8 size-8 text-muted-foreground" /><p className="mt-5 text-sm leading-7 text-muted-foreground">Управление галереей доступно только администратору.</p><Button asChild variant="outline" className="mt-6"><Link to="/account">Мой кабинет<ArrowUpRight /></Link></Button></SimplePage>;
 
   const artworks = rows;
-  const visibleWorks = rows.filter((work) => work.title_ru.toLowerCase().includes(search.trim().toLowerCase()) && matchesWorkFilter(work, workFilter) && matchesYear(work, yearFilter === "all" ? [] : [yearFilter]) && matchesSale(work, saleFilter) && (styleFilter === "all" || work.style === styleFilter) && (genreFilter === "all" || work.genre === genreFilter));
+  const pending = pendingPurchases(data.orders);
+  const projectPending = (messages.data ?? []).filter((m) => !m.is_read && isProjectRequest(m)).length;
+  const messagePending = (messages.data ?? []).filter((m) => !m.is_read && !isProjectRequest(m)).length;
+  const visibleWorks = rows.filter((work) => selection.artwork ? work.id === selection.artwork : matchesPrice(data.prices[work.id], priceFilter) && work.title_ru.toLowerCase().includes(search.trim().toLowerCase()) && matchesWorkFilter(work, workFilter) && matchesYear(work, yearFilter === "all" ? [] : [yearFilter]) && matchesSale(work, saleFilter) && (styleFilter === "all" || work.style === styleFilter) && (genreFilter === "all" || work.genre === genreFilter));
   const styleTermsA = resolveTerms(data.settings.styles, styleDefaults); const genreTermsA = resolveTerms(data.settings.genres, genreDefaults);
   const activeOrders = data.orders.filter((order) => order.status !== "cancelled" && order.status !== "completed");
   const visibleOrders = data.orders.filter((order) => orderFilter === "all" || order.status === orderFilter);
@@ -89,11 +100,12 @@ function Admin() {
 
   return (
     <SimplePage title="Управление галереей" kicker="Юлия Просецкая / Администратор" wide>
+      <style>{`.admin-sections [role="tablist"] { gap: 6px; } .admin-sections [role="tab"] { border-radius: 6px; border: 1px solid var(--border); background: var(--muted); } .admin-sections [role="tab"][data-state="active"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); box-shadow: none; }`}</style>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-3 text-xs text-muted-foreground"><LockKeyhole className="size-4" />Закрытый кабинет</span><Button asChild variant="editorial" className="px-0 text-xs"><Link to="/">Открыть сайт<ArrowUpRight /></Link></Button></div>
       {(note || error) && <p role={error ? "alert" : "status"} className={`mt-5 flex items-center gap-2 text-sm leading-6 ${error ? "text-destructive" : "text-primary"}`}>{!error && <CheckCircle2 className="size-4 shrink-0" />}{error || note}</p>}
-      <Tabs defaultValue="works" className="mt-8 items-start gap-x-8 md:grid md:grid-cols-[170px_minmax(0,1fr)]">
+      <Tabs value={selection.tab ?? "works"} onValueChange={(tab) => void navigateTab({ search: { tab } })} className="admin-sections mt-8 items-start gap-x-8 md:grid md:grid-cols-[170px_minmax(0,1fr)]">
         <TabsList aria-label="Разделы управления" className="flex h-auto w-full justify-start overflow-x-auto rounded-none border-b border-border bg-background p-0 md:sticky md:top-[92px] md:col-start-1 md:row-start-1 md:flex md:flex-col md:border-b-0 md:border-r md:pr-3">
-          {[{ value: "works", label: "Картины", icon: Image }, { value: "projects", label: "Спецпроекты", icon: PanelTop }, { value: "orders", label: "Заказы", icon: Package }, { value: "stats", label: "Статистика", icon: BarChart3 }, { value: "news", label: "Новости", icon: Newspaper }, { value: "cv", label: "Резюме", icon: BookOpen }, { value: "dicts", label: "Справочники", icon: Tags }, { value: "settings", label: "Настройки", icon: Settings }].map((tab) => <TabsTrigger key={tab.value} value={tab.value} title={tab.label} aria-label={tab.label} className="h-11 w-11 shrink-0 gap-2 md:w-full md:justify-start rounded-none border-b-2 border-transparent px-2 text-xs data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:text-sm"><tab.icon className="size-4 shrink-0" /><span className="hidden md:inline">{tab.label}</span></TabsTrigger>)}
+          {[{ value: "works", label: "Картины", icon: Image }, { value: "projects", label: "Спецпроекты", icon: PanelTop }, { value: "orders", label: "Заявки", icon: Package }, { value: "stats", label: "Статистика", icon: BarChart3 }, { value: "news", label: "Новости", icon: Newspaper }, { value: "cv", label: "Резюме", icon: BookOpen }, { value: "dicts", label: "Справочники", icon: Tags }, { value: "settings", label: "Настройки", icon: Settings }].map((tab) => <TabsTrigger key={tab.value} value={tab.value} title={tab.label} aria-label={tab.label} className="h-11 w-11 shrink-0 gap-2 md:w-full md:justify-start rounded-none border-b-2 border-transparent px-2 text-xs data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:text-sm"><tab.icon className="size-4 shrink-0" /><span className="hidden md:inline">{tab.label}</span>{tab.value === "orders" && pending + projectPending + messagePending > 0 && <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{pending + projectPending + messagePending}</span>}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="works" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0">
           <div className="flex flex-wrap items-center justify-between gap-5"><h2 className="font-display text-3xl">Картины и цены <span className="font-sans text-sm text-muted-foreground">({rows.length})</span></h2><div className="relative w-full sm:w-72"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" /><Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Поиск картины" placeholder="Найти картину" className="h-11 bg-card pl-10 shadow-none" /></div></div>
@@ -104,8 +116,9 @@ function Admin() {
             <Select value={genreFilter} onValueChange={(v) => { setGenreFilter(v); setPage(1); }}><SelectTrigger aria-label="Фильтр по жанру" className="h-10 bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все жанры</SelectItem>{genreTermsA.map((t) => <SelectItem key={t.key} value={t.key}>{t.ru} ({rows.filter((w) => w.genre === t.key).length})</SelectItem>)}</SelectContent></Select>
             <Select value={styleFilter} onValueChange={(v) => { setStyleFilter(v); setPage(1); }}><SelectTrigger aria-label="Фильтр по направлению" className="h-10 bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все направления</SelectItem>{styleTermsA.map((t) => <SelectItem key={t.key} value={t.key}>{t.ru} ({rows.filter((w) => w.style === t.key).length})</SelectItem>)}</SelectContent></Select>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><Select value={priceFilter} onValueChange={(v) => { setPriceFilter(v); setPage(1); }}><SelectTrigger aria-label="Наличие цены" className="h-10 w-52 bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все цены</SelectItem><SelectItem value="priced">Есть цена ({pricedCount})</SelectItem><SelectItem value="unpriced">Нет цены ({artworks.length - pricedCount})</SelectItem></SelectContent></Select>{selection.artwork && <Button variant="outline" onClick={() => void navigateTab({ search: { tab: "works" } })}>Показать все картины</Button>}</div>
           <div className="mt-6"><AdminUpload genres={resolveTerms(data.settings.genres, genreDefaults)} styles={resolveTerms(data.settings.styles, styleDefaults)} projects={projects} onSaved={refresh} /></div>
-          <ul className="mt-6 border-t border-border">{pageSlice(visibleWorks, page, 40).map((work) => <AdminPriceEditor key={work.id} work={work} price={data.prices[work.id] ?? null} projects={projects} onSaved={refresh} />)}</ul>
+          <ul className="mt-6 border-t border-border">{pageSlice(visibleWorks, page, 40).map((work) => <AdminPriceEditor key={work.id} initiallyOpen={selection.artwork === work.id} work={work} price={data.prices[work.id] ?? null} projects={projects} onSaved={refresh} />)}</ul>
           <Pager page={Math.min(page, pageCount(visibleWorks.length, 40))} pages={pageCount(visibleWorks.length, 40)} label="Страницы картин" onChange={(n) => { setPage(n); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
           {visibleWorks.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Картины не найдены.</p>}
         </TabsContent>
@@ -129,8 +142,8 @@ function Admin() {
           <TabsContent value="genres"><AdminTaxonomy title="Жанры" hint="Жанры — основные фильтры раздела «Все работы». Можно переименовать, упорядочить, скрыть или добавить новый." initial={resolveTerms(data.settings.genres, genreDefaults)} busy={busy} onSave={(t) => run(() => saveSiteJson("genres", t), "Жанры сохранены")} /></TabsContent>
           <TabsContent value="styles"><AdminTaxonomy title="Направления (стили)" hint="Выпадающий фильтр «Направление» и выбор в карточке работы." initial={resolveTerms(data.settings.styles, styleDefaults)} busy={busy} onSave={(t) => run(() => saveSiteJson("styles", t), "Направления сохранены")} /></TabsContent></Tabs>
         </TabsContent>
-        <TabsContent value="orders" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0"><Tabs defaultValue="purchases"><TabsList className="mb-6"><TabsTrigger value="purchases">Заявки на покупку</TabsTrigger><TabsTrigger value="messages">Сообщения</TabsTrigger></TabsList><TabsContent value="messages"><AdminMessages /></TabsContent><TabsContent value="purchases">
-          <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-3xl">Заказы <span className="font-sans text-sm text-muted-foreground">({data.orders.length})</span></h2><Select value={orderFilter} onValueChange={setOrderFilter}><SelectTrigger aria-label="Фильтр заказов" className="h-11 w-full bg-card sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все заказы</SelectItem>{Object.entries(statusLabel).map(([key, value]) => <SelectItem key={key} value={key}>{value.split(" — ")[0]}</SelectItem>)}</SelectContent></Select></div>
+        <TabsContent value="orders" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0"><Tabs value={selection.request ?? "purchases"} onValueChange={(request) => void navigateTab({ search: { tab: "orders", request } })}><TabsList className="mb-6 flex h-auto w-full justify-start gap-2 overflow-x-auto"><TabsTrigger value="purchases">Покупка <span className="ml-2 rounded-full bg-background px-2 text-primary">{pending}</span></TabsTrigger><TabsTrigger value="projects">Спецпроекты <span className="ml-2 rounded-full bg-background px-2 text-primary">{projectPending}</span></TabsTrigger><TabsTrigger value="messages">Сообщения <span className="ml-2 rounded-full bg-background px-2 text-primary">{messagePending}</span></TabsTrigger></TabsList><TabsContent value="projects"><AdminMessages kind="projects" /></TabsContent><TabsContent value="messages"><AdminMessages /></TabsContent><TabsContent value="purchases">
+          <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-3xl">Заявки на покупку <span className="font-sans text-sm text-muted-foreground">({data.orders.length})</span></h2><Select value={orderFilter} onValueChange={setOrderFilter}><SelectTrigger aria-label="Фильтр заказов" className="h-11 w-full bg-card sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все заказы</SelectItem>{Object.entries(statusLabel).map(([key, value]) => <SelectItem key={key} value={key}>{value.split(" — ")[0]}</SelectItem>)}</SelectContent></Select></div>
           {visibleOrders.length === 0 ? <div className="mt-8 border-y border-border py-16 text-center"><Package className="mx-auto size-8 text-muted-foreground" /><p className="mt-4 text-sm text-muted-foreground">{data.orders.length === 0 ? "Заказов пока нет" : "Нет заказов с этим статусом"}</p></div> : <ul className="mt-6 border-t border-border">{visibleOrders.map((order) => {
             const work = staticArtworks.find((item) => item.id === order.artwork_id) ?? rows.map((r) => ({ id: r.id, image: r.image_url })).find((item) => item.id === order.artwork_id);
             return <li key={order.id} className="grid gap-5 border-b border-border py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_180px]">
