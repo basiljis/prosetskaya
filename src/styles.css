@@ -233,3 +233,19 @@
 @media (max-width: 767px) { .mobile-back-header { justify-content: flex-start; } }
 
 @media (max-width: 480px) { header .gallery-shell { padding-inline: 12px; } header .gallery-shell > div > button, header .gallery-shell > div > a { max-width: 32px; width: 32px; } }
+
+/* Header link: underline sweeps in from the left and exits to the right. */
+.site-nav-link { position: relative; transition: color 240ms ease; }
+.site-nav-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -5px;
+  height: 1px; background: currentColor; transform: scaleX(0);
+  transform-origin: right; transition: transform 240ms ease;
+}
+.site-nav-link:hover::after, .site-nav-link:focus-visible::after, .site-nav-link[aria-current="page"]::after {
+  transform-origin: left; transform: scaleX(1);
+}
+.site-nav-link[aria-current="page"] { color: var(--primary); }
+.site-nav-link-mobile::after { bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-link, .site-nav-link::after { transition: none; }
+}
