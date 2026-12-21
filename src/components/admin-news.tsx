@@ -58,7 +58,7 @@ export function AdminNews({ onSaved }: { onSaved: (m: string) => void }) {
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-auto">
         <DialogHeader><DialogTitle>Письмо подписчикам</DialogTitle></DialogHeader>
         {mail && <div className="grid gap-3"><Input aria-label="Тема письма" value={mail.title_ru} onChange={(e) => setMail({ ...mail, title_ru: e.target.value })} maxLength={200} /><Textarea aria-label="Текст письма" value={mail.body_ru} onChange={(e) => setMail({ ...mail, body_ru: e.target.value })} rows={4} maxLength={10000} /></div>}
-        {mail && <iframe title="Предпросмотр письма" srcDoc={buildNewsletterHtml(mail, "ru", window.location.origin)} className="h-[60vh] w-full border border-border bg-background" />}
+        {mail && <iframe title="Предпросмотр письма" srcDoc={buildNewsletterHtml(mail, "ru")} className="h-[60vh] w-full border border-border bg-background" />}
         <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Получателей: {active.length}. Отправка заработает после подключения почтового домена.</p><Button disabled title="Нужен почтовый домен"><Mail />Отправить подписчикам</Button></div>
       </DialogContent>
     </Dialog>
