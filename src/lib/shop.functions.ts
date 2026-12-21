@@ -45,6 +45,9 @@ export const createOrder = createServerFn({ method: "POST" })
     if (error || !order) {
       return { ok: false as const, error: error?.code === "23505" ? "Эту работу уже заказали." : "Не удалось оформить заказ. Попробуйте ещё раз." };
     }
+    const { notifyOwner } = await import("@/lib/smtp.server");
+    const { purchaseNoticeHtml } = await import("@/lib/email-letters");
+    await notifyOwner("Новая заявка на покупку — Галерея Юлии Просецкой", purchaseNoticeHtml({ artworkTitle: data.artworkTitle, name: data.name, email: data.email, phone: data.phone, comment: data.comment }), order.id);
     if (data.method === "invoice") return { ok: true as const, orderId: order.id };
 
     if (!paymentSetup) return { ok: false as const, error: "Не удалось проверить кассу." };

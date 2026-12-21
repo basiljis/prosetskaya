@@ -6,17 +6,19 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { db } from "@/lib/extra-db";
+import { useServerFn } from "@tanstack/react-start";
+import { submitContactNotice } from "@/lib/request-notices.functions";
 import type { Lang } from "@/lib/artworks";
 const schema = z.object({ name: z.string().trim().min(1).max(100), contact: z.string().trim().min(3).max(150), message: z.string().trim().min(1).max(1500), topic: z.string().trim().max(200) });
 export function ContactForm({ lang, topics = false, topic = "" }: { lang: Lang; topics?: boolean; topic?: string }) {
+  const submitMessage = useServerFn(submitContactNotice);
   const en = lang === "en"; const [error, setError] = useState(""); const [sent, setSent] = useState(false); const [busy, setBusy] = useState(false); const qc = useQueryClient();
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); setError("");
     const parsed = schema.safeParse({ name: f.get("name"), contact: f.get("contact"), message: f.get("message"), topic: topics ? f.get("topic") : topic });
     if (!parsed.success || !f.get("consent")) { setError(en ? "Complete the fields and accept the personal data processing." : "Заполните поля и подтвердите согласие с политикой."); return; }
     setBusy(true);
-    try { const v = parsed.data; const { error } = await db.rpc("submit_contact", { _name: v.name, _contact: v.contact, _message: v.message, _topic: topics ? `Спецпроект: ${v.topic}` : v.topic }); if (error) throw error; setSent(true); void qc.invalidateQueries({ queryKey: ["contact-messages"] }); }
+    try { const v = parsed.data; await submitMessage({ data: { ...v, topic: topics ? `Спецпроект: ${v.topic}` : v.topic, consent: true } }); setSent(true); void qc.invalidateQueries({ queryKey: ["contact-messages"] }); }
     catch { setError(en ? "Could not send the message. Please try later." : "Не удалось отправить сообщение. Попробуйте позже."); } finally { setBusy(false); }
   };
   if (sent) return <p role="status" className="mt-6 text-sm leading-7">{en ? "Your message has been sent to Yulia." : "Сообщение отправлено Юлии."}</p>;

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useIdentity } from "@/hooks/use-identity";
 import { db, type Profile } from "@/lib/extra-db";
 import { createOrder } from "@/lib/shop.functions";
+import { submitPurchaseNotice } from "@/lib/request-notices.functions";
 import { purchaseComment, purchaseSchema } from "@/lib/purchase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,7 @@ import { rub } from "@/lib/shop";
 import type { Artwork } from "@/lib/artworks";
 
 export function CheckoutDialog({ work, price, online, onClose }: { work: Artwork; price: number | null; online: boolean; onClose: () => void }) {
-  const qc = useQueryClient(); const submitOrder = useServerFn(createOrder); const user = useIdentity();
+  const qc = useQueryClient(); const submitOrder = useServerFn(createOrder); const submitPurchase = useServerFn(submitPurchaseNotice); const user = useIdentity();
   const [mode, setMode] = useState("guest"); const [method, setMethod] = useState<"invoice" | "online">("invoice");
   const [error, setError] = useState(""); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false); const [en, setEn] = useState(false);
   useEffect(() => setEn(localStorage.getItem("prosetskaya-lang") === "en"), []);
@@ -40,8 +41,7 @@ export function CheckoutDialog({ work, price, online, onClose }: { work: Artwork
         if (!res.ok) throw new Error(res.error);
         if ("paymentUrl" in res && res.paymentUrl) { window.location.assign(res.paymentUrl); return; }
       } else {
-        const { error: err } = await db.rpc("submit_purchase_request", { _artwork_id: work.id, _name: v.name, _phone: v.phone, _email: v.email, _company: v.company, _contact_method: v.contactMethod, _messenger: v.messenger, _city: v.city, _address: v.address, _postal_code: v.postalCode, _comment: v.comment });
-        if (err) throw new Error(err.code === "PGRST202" ? "Отправка заявки ещё не настроена. Попробуйте позже." : "Не удалось отправить заявку. Проверьте контакты или повторите позже.");
+        await submitPurchase({ data: v });
       }
       ["shop", "account", "admin", "bell"].forEach((k) => { void qc.invalidateQueries({ queryKey: [k] }); }); setDone(true);
     } catch (x) { setError(x instanceof Error ? x.message : "Заявка не отправлена."); } finally { setBusy(false); }

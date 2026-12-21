@@ -24,6 +24,8 @@ services:
       SUPABASE_URL: https://pgssrcadvcwxmvuhfozu.supabase.co
       SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
       EXTERNAL_SUPABASE_SECRET_KEY: ${EXTERNAL_SUPABASE_SECRET_KEY:-}
+      SMTP_NODE_RUNTIME: "true"
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     restart: always
 
 volumes:
