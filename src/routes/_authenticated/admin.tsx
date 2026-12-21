@@ -1,14 +1,17 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { useServerFn } from "@tanstack/react-start";
+import { checkPaymentSetup } from "@/lib/shop.functions";
 import { toast } from "sonner";
 import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
 import { AdminMessages } from "@/components/admin-messages";
 import { db } from "@/lib/extra-db";
-import { matchesPrice, isProjectRequest, pendingPurchases } from "@/lib/admin-filters";
+import { matchesArtworkScope, matchesPrice, isProjectRequest, pendingPurchases } from "@/lib/admin-filters";
 import { loadContactMessages } from "@/lib/admin";
 import { matchesYear, yearOptions } from "@/lib/year-filter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowUpRight, CheckCircle2, CreditCard, Image, Loader2, LockKeyhole, Package, BarChart3, BookOpen, Newspaper, Tags, PanelLeft, PanelTop, RefreshCw, Save, Search, Settings } from "lucide-react";
+import { LayoutGrid, List, X, ArrowUpRight, CheckCircle2, CreditCard, Image, Loader2, LockKeyhole, Package, BarChart3, BookOpen, Newspaper, Tags, PanelLeft, PanelTop, RefreshCw, Save, Search, Settings } from "lucide-react";
 import { SimplePage } from "@/components/simple-page";
 import { AdminTaxonomy } from "@/components/admin-taxonomy";
 import { AdminUpload } from "@/components/admin-upload";
@@ -32,7 +35,7 @@ import { methodLabel, rub, statusLabel } from "@/lib/shop";
 import { loadAdminArtworks, loadAdminData, loadAdminProjects, saveAdminOrderStatus, saveAdminPayment, saveAdminSetting, saveCollectionMenuPosition, saveSiteJson } from "@/lib/admin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  validateSearch: (s: Record<string, unknown>): { tab?: string; request?: string; artwork?: string } => ({ ...(typeof s["tab"] === "string" ? { tab: s["tab"] } : {}), ...(typeof s["request"] === "string" ? { request: s["request"] } : {}), ...(typeof s["artwork"] === "string" ? { artwork: s["artwork"] } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { tab?: string; request?: string; artwork?: string; view?: string; scope?: string } => ({ ...(typeof s["view"] === "string" ? { view: s["view"] } : {}), ...(typeof s["scope"] === "string" ? { scope: s["scope"] } : {}), ...(typeof s["tab"] === "string" ? { tab: s["tab"] } : {}), ...(typeof s["request"] === "string" ? { request: s["request"] } : {}), ...(typeof s["artwork"] === "string" ? { artwork: s["artwork"] } : {}) }),
   head: () => ({ meta: [
     { title: "Админ-панель — Юлия Просецкая" },
     { name: "description", content: "Управление ценами, оплатой и заказами." },
@@ -46,6 +49,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
+  const checkPayment = useServerFn(checkPaymentSetup);
   const selection = Route.useSearch();
   const navigateTab = Route.useNavigate();
   const [priceFilter, setPriceFilter] = useState("all");
@@ -92,10 +96,13 @@ function Admin() {
   const pending = pendingPurchases(data.orders);
   const projectPending = (messages.data ?? []).filter((m) => !m.is_read && isProjectRequest(m)).length;
   const messagePending = (messages.data ?? []).filter((m) => !m.is_read && !isProjectRequest(m)).length;
-  const visibleWorks = rows.filter((work) => selection.artwork ? work.id === selection.artwork : matchesPrice(data.prices[work.id], priceFilter) && work.title_ru.toLowerCase().includes(search.trim().toLowerCase()) && matchesWorkFilter(work, workFilter) && matchesYear(work, yearFilter === "all" ? [] : [yearFilter]) && matchesSale(work, saleFilter) && (styleFilter === "all" || work.style === styleFilter) && (genreFilter === "all" || work.genre === genreFilter));
+  const visibleWorks = rows.filter((work) => selection.artwork && selection.view !== "grid" ? work.id === selection.artwork : matchesArtworkScope(work, selection.scope ?? "all") && matchesPrice(data.prices[work.id], priceFilter) && work.title_ru.toLowerCase().includes(search.trim().toLowerCase()) && matchesWorkFilter(work, workFilter) && matchesYear(work, yearFilter === "all" ? [] : [yearFilter]) && matchesSale(work, saleFilter) && (styleFilter === "all" || work.style === styleFilter) && (genreFilter === "all" || work.genre === genreFilter));
   const styleTermsA = resolveTerms(data.settings.styles, styleDefaults); const genreTermsA = resolveTerms(data.settings.genres, genreDefaults);
   const activeOrders = data.orders.filter((order) => order.status !== "cancelled" && order.status !== "completed");
   const visibleOrders = data.orders.filter((order) => orderFilter === "all" || order.status === orderFilter);
+  const gridView = selection.view === "grid";
+  const editWork = rows.find((w) => w.id === selection.artwork);
+  const viewSearch = (change: { view?: string; scope?: string; artwork?: string | null }) => { setPage(1); void navigateTab({ search: (prev) => { const { artwork, ...other } = change; const next = { ...prev, tab: "works", ...other }; if (artwork === null) delete next.artwork; else if (artwork) next.artwork = artwork; return next; } }); };
   const pricedCount = artworks.filter((work) => data.prices[work.id] != null).length;
 
   return (
@@ -109,6 +116,10 @@ function Admin() {
         </TabsList>
         <TabsContent value="works" className="mt-8 min-w-0 w-full md:col-start-2 md:row-start-1 md:mt-0">
           <div className="flex flex-wrap items-center justify-between gap-5"><h2 className="font-display text-3xl">Картины и цены <span className="font-sans text-sm text-muted-foreground">({rows.length})</span></h2><div className="relative w-full sm:w-72"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" /><Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Поиск картины" placeholder="Найти картину" className="h-11 bg-card pl-10 shadow-none" /></div></div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Раздел картин">{[["all", "Все картины"], ["gallery", "Галерея"], ["projects", "Спецпроекты"]].map(([scope, label]) => <Button key={scope} variant={(selection.scope ?? "all") === scope ? "default" : "outline"} aria-pressed={(selection.scope ?? "all") === scope} onClick={() => viewSearch({ scope: scope ?? "all", artwork: null })}>{label}</Button>)}</div>
+            <div className="flex gap-1" role="group" aria-label="Вид картин"><Button variant={!gridView ? "default" : "outline"} aria-pressed={!gridView} onClick={() => viewSearch({ view: "list" })}><List />Список</Button><Button variant={gridView ? "default" : "outline"} aria-pressed={gridView} onClick={() => viewSearch({ view: "grid" })}><LayoutGrid />Картинками</Button></div>
+          </div>
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Фильтр картин">{workFilters.map(([k, label]) => <Button key={k} type="button" size="sm" variant={workFilter === k ? "default" : "outline"} aria-pressed={workFilter === k} onClick={() => { setWorkFilter(k); setPage(1); }}>{label} <span className="opacity-60">{rows.filter((w) => matchesWorkFilter(w, k)).length}</span></Button>)}</div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); setPage(1); }}><SelectTrigger aria-label="Фильтр по году" className="h-10 bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все годы</SelectItem>{yearOptions(rows).map((y) => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
@@ -118,7 +129,10 @@ function Admin() {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3"><Select value={priceFilter} onValueChange={(v) => { setPriceFilter(v); setPage(1); }}><SelectTrigger aria-label="Наличие цены" className="h-10 w-52 bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Все цены</SelectItem><SelectItem value="priced">Есть цена ({pricedCount})</SelectItem><SelectItem value="unpriced">Нет цены ({artworks.length - pricedCount})</SelectItem></SelectContent></Select>{selection.artwork && <Button variant="outline" onClick={() => void navigateTab({ search: { tab: "works" } })}>Показать все картины</Button>}</div>
           <div className="mt-6"><AdminUpload genres={resolveTerms(data.settings.genres, genreDefaults)} styles={resolveTerms(data.settings.styles, styleDefaults)} projects={projects} onSaved={refresh} /></div>
-          <ul className="mt-6 border-t border-border">{pageSlice(visibleWorks, page, 40).map((work) => <AdminPriceEditor key={work.id} initiallyOpen={selection.artwork === work.id} work={work} price={data.prices[work.id] ?? null} projects={projects} onSaved={refresh} />)}</ul>
+          {gridView ? <>
+            <ul className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">{pageSlice(visibleWorks, page, 40).map((work) => <li key={work.id} className="min-w-0"><Button variant="artwork" className="block w-full text-left whitespace-normal" aria-label={`Редактировать картину: ${work.title_ru}`} onClick={() => viewSearch({ artwork: work.id })}><img src={work.image_url} alt={work.title_ru} loading="lazy" className="aspect-[4/5] w-full border border-border bg-muted/30 object-contain" /><p className="mt-2 text-sm">{work.title_ru}</p><p className="mt-1 text-xs text-muted-foreground">{work.year} · {work.size} · {rub(data.prices[work.id])}</p></Button></li>)}</ul>
+            <Dialog.Root open={!!editWork} onOpenChange={(o) => { if (!o) viewSearch({ artwork: null }); }}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[80] bg-foreground/50" /><Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[81] max-h-[90dvh] w-[min(94vw,980px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto bg-background p-5 sm:p-8"><Dialog.Title className="pr-10 font-display text-3xl">Редактирование картины</Dialog.Title><Dialog.Close asChild><Button variant="editorial" size="icon" aria-label="Закрыть редактор" className="absolute right-3 top-3"><X /></Button></Dialog.Close>{editWork && <ul><AdminPriceEditor key={editWork.id} work={editWork} price={data.prices[editWork.id] ?? null} projects={projects} initiallyOpen onSaved={refresh} /></ul>}</Dialog.Content></Dialog.Portal></Dialog.Root>
+          </> : <ul className="mt-6 border-t border-border">{pageSlice(visibleWorks, page, 40).map((work) => <AdminPriceEditor key={work.id} initiallyOpen={selection.artwork === work.id} work={work} price={data.prices[work.id] ?? null} projects={projects} onSaved={refresh} />)}</ul>}
           <Pager page={Math.min(page, pageCount(visibleWorks.length, 40))} pages={pageCount(visibleWorks.length, 40)} label="Страницы картин" onChange={(n) => { setPage(n); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
           {visibleWorks.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Картины не найдены.</p>}
         </TabsContent>
@@ -167,7 +181,7 @@ function Admin() {
           </section>
           </TabsContent>
           <TabsContent value="display"><section><h2 className="font-display text-3xl">Показ на сайте</h2><div className="mt-6 flex items-center justify-between gap-5 border-y border-border py-5"><label htmlFor="show-prices" className="text-sm">Показывать цены</label><Switch id="show-prices" checked={data.settings.show_prices} disabled={busy} onCheckedChange={(value) => run(() => saveAdminSetting("show_prices", value), "Показ цен обновлён")} /></div><div className="flex items-center justify-between gap-5 border-b border-border py-5"><label htmlFor="online-payment" className="text-sm">Онлайн-оплата</label><Switch id="online-payment" checked={data.settings.online_payment_enabled} disabled={busy} onCheckedChange={(value) => run(() => saveAdminSetting("online_payment_enabled", value), "Настройка оплаты обновлена")} /></div><p className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><span className={`size-2 rounded-full ${data.payment.shopId && data.payment.keySaved ? "bg-signal" : "bg-muted-foreground"}`} />{data.payment.shopId && data.payment.keySaved ? "Данные ЮKassa сохранены" : "Данные ЮKassa не заполнены"}</p></section>
-          </TabsContent><TabsContent value="payment"><form onSubmit={saveKassa}><h2 className="font-display text-3xl">ЮKassa</h2><div className="mt-6"><label htmlFor="kassa-shop" className="text-xs font-medium">Идентификатор магазина (shopId)</label><Input id="kassa-shop" name="shop" defaultValue={data.payment.shopId} maxLength={50} disabled={busy} className="mt-2 h-11 bg-card shadow-none" /></div><div className="mt-5"><label htmlFor="kassa-secret" className="text-xs font-medium">Секретный ключ</label><Input id="kassa-secret" name="secret" type="password" autoComplete="new-password" maxLength={200} disabled={busy} placeholder={data.payment.keySaved ? "Сохранён" : "Не указан"} className="mt-2 h-11 bg-card shadow-none" /></div><div className="mt-6 border-t border-border pt-5"><p className="text-xs font-medium">Адрес уведомлений</p><code className="mt-2 block break-all text-xs leading-6 text-muted-foreground">{webhook}</code><p className="mt-1 text-xs text-muted-foreground">payment.succeeded · payment.canceled</p></div><Button type="submit" disabled={busy} className="mt-6 h-11 w-full sm:w-auto">{busy ? <Loader2 className="animate-spin" /> : <Save />}Сохранить</Button></form>
+          </TabsContent><TabsContent value="payment"><div className="mb-5 rounded-lg border border-border p-4"><p className="text-xs leading-6 text-muted-foreground">Сохранение данных магазина и подключение сайта к кассе — разные этапы. Для онлайн-оплаты на хостинге необходим закрытый ключ внешней базы EXTERNAL_SUPABASE_SECRET_KEY. Не вставляйте его в код или переписку.</p><Button variant="outline" disabled={busy} className="mt-3" onClick={() => run(async () => { const result = await checkPayment(); if (!result.ok) throw new Error(result.error); toast.success(result.message); }, "Проверка подключения завершена")}>Проверить подключение к ЮKassa</Button></div><form onSubmit={saveKassa}><h2 className="font-display text-3xl">ЮKassa</h2><div className="mt-6"><label htmlFor="kassa-shop" className="text-xs font-medium">Идентификатор магазина (shopId)</label><Input id="kassa-shop" name="shop" defaultValue={data.payment.shopId} maxLength={50} disabled={busy} className="mt-2 h-11 bg-card shadow-none" /></div><div className="mt-5"><label htmlFor="kassa-secret" className="text-xs font-medium">Секретный ключ</label><Input id="kassa-secret" name="secret" type="password" autoComplete="new-password" maxLength={200} disabled={busy} placeholder={data.payment.keySaved ? "Сохранён" : "Не указан"} className="mt-2 h-11 bg-card shadow-none" /></div><div className="mt-6 border-t border-border pt-5"><p className="text-xs font-medium">Адрес уведомлений</p><code className="mt-2 block break-all text-xs leading-6 text-muted-foreground">{webhook}</code><p className="mt-1 text-xs text-muted-foreground">payment.succeeded · payment.canceled</p></div><Button type="submit" disabled={busy} className="mt-6 h-11 w-full sm:w-auto">{busy ? <Loader2 className="animate-spin" /> : <Save />}Сохранить</Button></form>
           </TabsContent></Tabs>
         </TabsContent>
       </Tabs>

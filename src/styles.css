@@ -241,10 +241,10 @@
   height: 1px; background: currentColor; transform: scaleX(0);
   transform-origin: right; transition: transform 240ms ease;
 }
-.site-nav-link:hover::after, .site-nav-link:focus-visible::after, .site-nav-link[data-active="true"]::after {
+.site-nav-link:hover::after, .site-nav-link:focus-visible::after, .site-nav-link[aria-current="page"]::after {
   transform-origin: left; transform: scaleX(1);
 }
-.site-nav-link[data-active="true"] { color: var(--primary); }
+.site-nav-link[aria-current="page"] { color: var(--primary); }
 .site-nav-link-mobile::after { bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .site-nav-link, .site-nav-link::after { transition: none; }

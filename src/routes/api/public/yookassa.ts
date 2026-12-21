@@ -9,17 +9,20 @@ export const Route = createFileRoute("/api/public/yookassa")({
         const paymentId = body?.object?.id;
         if (!paymentId || !/^[\w-]{10,64}$/.test(paymentId)) return new Response("bad request", { status: 400 });
         const { supabaseAdmin } = await import("@/lib/backend/client.server");
-        const { data: order } = await supabaseAdmin.from("orders").select("id").eq("payment_id", paymentId).maybeSingle();
+        const { data: order } = await supabaseAdmin.from("orders").select("id,status,amount").eq("payment_id", paymentId).maybeSingle();
         if (!order) return new Response("ok");
-        const { data: creds } = await supabaseAdmin.from("payment_settings").select("yookassa_shop_id, yookassa_secret_key").eq("id", 1).single();
-        if (!creds?.yookassa_shop_id) return new Response("ok");
-        const res = await fetch(`https://api.yookassa.ru/v3/payments/${paymentId}`, {
-          headers: { Authorization: "Basic " + btoa(`${creds.yookassa_shop_id}:${creds.yookassa_secret_key}`) },
-        });
-        if (!res.ok) return new Response("retry", { status: 502 });
-        const payment = (await res.json()) as { status?: string };
-        if (payment.status === "succeeded") await supabaseAdmin.from("orders").update({ status: "paid" }).eq("id", order.id);
-        if (payment.status === "canceled") await supabaseAdmin.from("orders").update({ status: "cancelled" }).eq("id", order.id);
+        try {
+          const { readPaymentCredentials, yookassaRequest } = await import("@/lib/yookassa.server");
+          const { paymentOrderStatus } = await import("@/lib/order-payment");
+          const creds = await readPaymentCredentials(supabaseAdmin);
+          const payment = await yookassaRequest(creds, `payments/${paymentId}`);
+          if (payment.id !== paymentId || payment.metadata?.order_id !== order.id || payment.amount?.currency !== "RUB" || Number(payment.amount.value) !== order.amount) return new Response("invalid payment", { status: 400 });
+          const status = paymentOrderStatus(payment.status ?? "");
+          if (status) {
+            const { error } = await supabaseAdmin.from("orders").update({ status }).eq("id", order.id).in("status", ["new", "awaiting_payment"]);
+            if (error) return new Response("retry", { status: 502 });
+          }
+        } catch { return new Response("retry", { status: 502 }); }
         return new Response("ok");
       },
     },

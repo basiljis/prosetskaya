@@ -8,3 +8,8 @@ export function isProjectRequest(message: Pick<ContactMessage, "topic">) {
 export function pendingPurchases(orders: readonly { status: string }[]) {
   return orders.filter((o) => o.status === "new").length;
 }
+
+export function matchesArtworkScope(work: { project_id?: string | null; category: string; categories: readonly string[] }, scope: string) {
+  const project = !!work.project_id || work.category === "projects" || work.categories.includes("projects");
+  return scope === "gallery" ? !project : scope === "projects" ? project : true;
+}

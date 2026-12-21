@@ -24,3 +24,15 @@ describe("admin requests and artwork controls", () => {
     expect(rotatedDimensions(800, 1200, 2)).toEqual({ width: 800, height: 1200 });
   });
 });
+
+import { matchesArtworkScope } from "./admin-filters";
+it("separates Gallery and Special Projects for both legacy and assigned works", () => {
+  const gallery = { category: "painting", categories: ["painting"], project_id: null };
+  const assigned = { ...gallery, project_id: "murals" };
+  const legacy = { ...gallery, categories: ["painting", "projects"] };
+  expect(matchesArtworkScope(gallery, "gallery")).toBe(true);
+  expect(matchesArtworkScope(gallery, "projects")).toBe(false);
+  expect(matchesArtworkScope(assigned, "gallery")).toBe(false);
+  expect(matchesArtworkScope(assigned, "projects")).toBe(true);
+  expect(matchesArtworkScope(legacy, "projects")).toBe(true);
+});
