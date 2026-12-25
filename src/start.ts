@@ -18,6 +18,12 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Private pages are decided on the server before any HTML is produced.
+const privateGateMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const { privateGate } = await import("./lib/private-gate.server");
+  return (await privateGate(request)) ?? next();
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -27,5 +33,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, privateGateMiddleware],
 }));

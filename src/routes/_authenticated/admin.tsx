@@ -43,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     { property: "og:description", content: "Управление ценами картин, заказами и оплатой в галерее Юлии Просецкой." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
-    { name: "robots", content: "noindex" },
+    { name: "robots", content: "noindex, nofollow" },
   ] }),
   component: Admin,
 });

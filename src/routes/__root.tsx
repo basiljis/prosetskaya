@@ -4,6 +4,7 @@ import { CookieNotice } from "@/components/cookie-notice";
 import { AnchorScroll } from "@/components/anchor-scroll";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/lib/backend/client";
+import { writeSessionCookie } from "@/lib/session-cookie";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -130,7 +131,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      writeSessionCookie(session);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") { queryClient.removeQueries({ queryKey: ["identity"] }); queryClient.removeQueries({ queryKey: ["profile"] }); queryClient.removeQueries({ queryKey: ["saved-interiors"] }); queryClient.removeQueries({ queryKey: ["favorites"] }); queryClient.removeQueries({ queryKey: ["account"] }); queryClient.removeQueries({ queryKey: ["bell"] }); queryClient.removeQueries({ queryKey: ["bell-identity"] }); }
       else void queryClient.invalidateQueries();

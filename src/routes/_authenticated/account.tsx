@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/account")({
     { property: "og:description", content: "Заказы, избранное и подписка на обновления художницы." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
-    { name: "robots", content: "noindex" },
+    { name: "robots", content: "noindex, nofollow" },
   ] }), component: Account,
 });
 

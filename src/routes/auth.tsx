@@ -1,7 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/backend/client";
+import { safeRedirect, writeSessionCookie } from "@/lib/session-cookie";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { artworks } from "@/lib/artworks";
@@ -10,6 +11,7 @@ import { ArtworkCaption } from "@/components/artwork-caption";
 const featured = artworks.find((work) => work.id === "reflection");
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => { const r = safeRedirect(s["redirect"]); return r ? { redirect: r } : {}; },
   head: () => ({ meta: [
     { title: "Вход в личный кабинет — Юлия Просецкая" },
     { name: "description", content: "Вход и регистрация покупателя: ваши заказы картин Юлии Просецкой." },
@@ -27,6 +29,19 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const { redirect: returnTo } = Route.useSearch();
+  // A visitor who is already signed in was sent here only because the server could not see the session yet.
+  useEffect(() => {
+    if (!returnTo) return;
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active || !data.session) return;
+      writeSessionCookie(data.session);
+      router.history.replace(returnTo);
+    });
+    return () => { active = false; };
+  }, [returnTo, router]);
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,9 +67,9 @@ function AuthPage() {
       const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account` } });
       setMsg(error ? error.message : "Проверьте почту и подтвердите регистрацию по ссылке из письма.");
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg("Неверная почта или пароль.");
-      else { const back = sessionStorage.getItem("after-login"); sessionStorage.removeItem("after-login"); if (back?.startsWith("/") && !back.startsWith("//")) window.location.assign(back); else navigate({ to: "/account" }); }
+      else { writeSessionCookie(data.session); const back = returnTo ?? sessionStorage.getItem("after-login"); sessionStorage.removeItem("after-login"); if (back?.startsWith("/") && !back.startsWith("//")) window.location.assign(back); else navigate({ to: "/account" }); }
     }
     setBusy(false);
   };
