@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/backend/client";
-import { safeRedirect, writeSessionCookie } from "@/lib/session-cookie";
+import { safeRedirect } from "@/lib/session-cookie";
+import { useServerFn } from "@tanstack/react-start";
+import { syncPageSession } from "@/lib/page-session.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { artworks } from "@/lib/artworks";
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/auth")({
     { property: "og:description", content: "Вход и регистрация покупателя." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex, nofollow" },
     ...(featured?.image.startsWith("https://") ? [
       { property: "og:image", content: featured.image },
       { name: "twitter:image", content: featured.image },
@@ -30,18 +33,18 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const syncSession = useServerFn(syncPageSession);
   const { redirect: returnTo } = Route.useSearch();
   // A visitor who is already signed in was sent here only because the server could not see the session yet.
   useEffect(() => {
     if (!returnTo) return;
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
+    void supabase.auth.getSession().then(async ({ data }) => {
       if (!active || !data.session) return;
-      writeSessionCookie(data.session);
-      router.history.replace(returnTo);
-    });
+      if ((await syncSession()).ok && active) router.history.replace(returnTo);
+    }).catch(() => undefined);
     return () => { active = false; };
-  }, [returnTo, router]);
+  }, [returnTo, router, syncSession]);
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,9 +70,9 @@ function AuthPage() {
       const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account` } });
       setMsg(error ? error.message : "Проверьте почту и подтвердите регистрацию по ссылке из письма.");
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg("Неверная почта или пароль.");
-      else { writeSessionCookie(data.session); const back = returnTo ?? sessionStorage.getItem("after-login"); sessionStorage.removeItem("after-login"); if (back?.startsWith("/") && !back.startsWith("//")) window.location.assign(back); else navigate({ to: "/account" }); }
+      else { await syncSession(); const back = safeRedirect(returnTo ?? sessionStorage.getItem("after-login")); sessionStorage.removeItem("after-login"); if (back?.startsWith("/") && !back.startsWith("//")) window.location.assign(back); else navigate({ to: "/account" }); }
     }
     setBusy(false);
   };

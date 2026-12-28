@@ -6,7 +6,7 @@
 const base = (process.env.BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
 const backend = process.env.BACKEND_URL ?? "https://pgssrcadvcwxmvuhfozu.supabase.co";
 const key = process.env.BACKEND_PUBLIC_KEY ?? "sb_publishable_5Xt3q4k4_rnribyIVuTVTQ_DWC-GK1m";
-const COOKIE = "prosetskaya-session";
+const COOKIE = "prosetskaya-page-session";
 let failed = 0;
 const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`); if (!ok) failed += 1; };
 const get = (path, token) => fetch(base + path, { redirect: "manual", headers: token ? { cookie: `${COOKIE}=${token}` } : {} });
@@ -29,7 +29,7 @@ check("GET /admin with a forged session", forged.status === 302, String(forged.s
 const { USER_EMAIL, USER_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 if (USER_EMAIL && USER_PASSWORD) {
   const token = await signIn(USER_EMAIL, USER_PASSWORD);
-  const account = await get("/account", token);
+  const account = await get("/account?tab=orders", token);
   check("GET /account as a signed-in user", account.status === 200 && (account.headers.get("x-robots-tag") ?? "").includes("noindex"), String(account.status));
   const admin = await get("/admin", token);
   check("GET /admin as a non-administrator", admin.status === 403, String(admin.status));

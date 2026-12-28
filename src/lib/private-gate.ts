@@ -8,7 +8,9 @@ export type Verify = (token: string, area: PrivateArea) => Promise<Verified>;
 export const PRIVATE_HEADERS = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store", Vary: "Cookie" } as const;
 
 export function privateArea(pathname: string): PrivateArea | null {
-  const path = pathname.replace(/\/+$/, "").toLowerCase();
+  let decoded = pathname;
+  try { decoded = decodeURIComponent(pathname); } catch { /* An invalid path still cannot match a private page. */ }
+  const path = decoded.replace(/\/{2,}/g, "/").replace(/\/+$/, "").toLowerCase();
   if (path === "/admin" || path.startsWith("/admin/")) return "admin";
   if (path === "/account" || path.startsWith("/account/")) return "account";
   return null;
@@ -23,10 +25,10 @@ function forbiddenPage() {
  * Returns null to let the page through; fails closed when the session cannot be confirmed.
  */
 export async function guardPrivateRequest(request: Request, verify: Verify): Promise<Response | null> {
-  if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
   const area = privateArea(url.pathname);
   if (!area) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { ...PRIVATE_HEADERS, Allow: "GET, HEAD" } });
   const token = readSessionCookie(request.headers.get("cookie"));
   let user: Verified = null;
   if (token) { try { user = await verify(token, area); } catch { user = null; } }

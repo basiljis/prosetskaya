@@ -45,3 +45,5 @@
 - Every letter is built by `mailShell` in src/lib/email-layout.ts with links made absolute on SITE_URL; auth templates under supabase/migration-export/email-templates are generated from it, so letters never point at a preview host.
 
 - SMTP owner notices run only on the Timeweb Node deployment with SMTP_NODE_RUNTIME=true; save requests through existing RLS/RPC first and never take an email destination from the browser, to prevent arbitrary sending.
+
+- Keep private document requests behind the server page gate (Auth.getUser and has_role with the caller's publishable client); mirror verified browser bearers into an HTTP-only cookie and check access again before client navigation, so hard refresh and SPA navigation both fail closed without relaxing RLS.

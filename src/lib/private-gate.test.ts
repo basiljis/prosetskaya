@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { guardPrivateRequest, privateArea, type Verify } from "./private-gate";
-import { readSessionCookie, safeRedirect, SESSION_COOKIE, sessionCookieValue } from "./session-cookie";
+import { readSessionCookie, safeRedirect, SESSION_COOKIE } from "./session-cookie";
 
 const verify: Verify = async (token) => token === "admin-token" ? { userId: "a", admin: true } : token === "user-token" ? { userId: "u", admin: false } : null;
 const get = (path: string, token?: string) => guardPrivateRequest(new Request(`https://prosetskaya.ru${path}`, token ? { headers: { cookie: `theme=dark; ${SESSION_COOKIE}=${token}` } } : {}), verify);
@@ -37,8 +37,18 @@ describe("server gate of private pages", () => {
     const res = await guardPrivateRequest(new Request("https://prosetskaya.ru/account", { headers: { cookie: `${SESSION_COOKIE}=user-token` } }), failing);
     expect(res?.status).toBe(302);
   });
+  it("does not allow private page POST or return an HTTP body for HEAD", async () => {
+    const res = await guardPrivateRequest(new Request("https://prosetskaya.ru/admin", { method: "POST" }), verify);
+    expect(res?.status).toBe(405);
+    expect(await res?.text()).toBe("");
+    const head = await guardPrivateRequest(new Request("https://prosetskaya.ru/admin", { method: "HEAD", headers: { cookie: `${SESSION_COOKIE}=user-token` } }), verify);
+    expect(head?.status).toBe(403);
+    expect(await head?.text()).toBe("");
+  });
   it("covers nested and differently written private paths and leaves public pages alone", async () => {
     expect(privateArea("/admin/")).toBe("admin");
+    expect(privateArea("/%61dmin")).toBe("admin");
+    expect(privateArea("//admin")).toBe("admin");
     expect(privateArea("/Admin/orders")).toBe("admin");
     expect(privateArea("/account/x")).toBe("account");
     expect(privateArea("/administrator")).toBeNull();
@@ -48,15 +58,13 @@ describe("server gate of private pages", () => {
 });
 
 describe("session cookie", () => {
-  it("round-trips the token and clears on sign-out", () => {
-    const value = sessionCookieValue({ access_token: "a.b.c", expires_at: 1600 }, { secure: true, embedded: false, now: 1000 });
-    expect(value).toBe(`${SESSION_COOKIE}=a.b.c; Path=/; Max-Age=600; SameSite=Lax; Secure`);
-    expect(readSessionCookie(value.split(";")[0] ?? "")).toBe("a.b.c");
-    expect(sessionCookieValue(null, { secure: true, embedded: false })).toContain("Max-Age=0");
+  it("reads only the page-session cookie", () => {
+    expect(readSessionCookie(`theme=dark; ${SESSION_COOKIE}=a.b.c`)).toBe("a.b.c");
+    expect(readSessionCookie("theme=dark")).toBeUndefined();
   });
   it("accepts only same-site return addresses", () => {
     expect(safeRedirect("/admin?tab=orders")).toBe("/admin?tab=orders");
-    for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", 5]) expect(safeRedirect(bad)).toBeUndefined();
+    for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", "/\t/evil.example", 5]) expect(safeRedirect(bad)).toBeUndefined();
   });
 });
 

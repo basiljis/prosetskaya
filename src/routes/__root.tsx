@@ -4,7 +4,8 @@ import { CookieNotice } from "@/components/cookie-notice";
 import { AnchorScroll } from "@/components/anchor-scroll";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/lib/backend/client";
-import { writeSessionCookie } from "@/lib/session-cookie";
+import { useServerFn } from "@tanstack/react-start";
+import { syncPageSession } from "@/lib/page-session.functions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -130,16 +131,18 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const syncSession = useServerFn(syncPageSession);
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      writeSessionCookie(session);
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      // Run outside the Auth callback's lock; the attacher reads the current bearer.
+      void Promise.resolve().then(() => syncSession()).catch(() => undefined);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") { queryClient.removeQueries({ queryKey: ["identity"] }); queryClient.removeQueries({ queryKey: ["profile"] }); queryClient.removeQueries({ queryKey: ["saved-interiors"] }); queryClient.removeQueries({ queryKey: ["favorites"] }); queryClient.removeQueries({ queryKey: ["account"] }); queryClient.removeQueries({ queryKey: ["bell"] }); queryClient.removeQueries({ queryKey: ["bell-identity"] }); }
       else void queryClient.invalidateQueries();
       void router.invalidate();
     });
     return () => data.subscription.unsubscribe();
-  }, [queryClient, router]);
+  }, [queryClient, router, syncSession]);
 
   return (
     <QueryClientProvider client={queryClient}>

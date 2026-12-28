@@ -5,7 +5,7 @@ import { BACKEND_PUBLIC_KEY, BACKEND_SERVER_URL, backendFetch } from "./backend/
 import { guardPrivateRequest, PRIVATE_HEADERS, privateArea, type Verify } from "./private-gate";
 
 /** The token is confirmed by the auth service and the role by the database, never read from the cookie itself. */
-const verifySession: Verify = async (token, area) => {
+export const verifySession: Verify = async (token, area) => {
   const client = createClient<Database>(BACKEND_SERVER_URL, BACKEND_PUBLIC_KEY, {
     global: { fetch: backendFetch(BACKEND_PUBLIC_KEY), headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
