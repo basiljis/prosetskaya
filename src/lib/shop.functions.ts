@@ -62,7 +62,7 @@ export const createOrder = createServerFn({ method: "POST" })
         description: `Картина «${data.artworkTitle}»`.slice(0, 128), metadata: { order_id: order.id },
       } });
       if (!payment.id || !payment.confirmation?.confirmation_url) throw new Error("ЮKassa не вернула ссылку на оплату. Заказ сохранён в кабинете.");
-      const { data: linked, error: saveError } = await db.from("orders").update({ payment_id: payment.id, status: "awaiting_payment" }).eq("id", order.id).in("status", ["new", "awaiting_payment"]).select("id").maybeSingle();
+      const { data: linked, error: saveError } = await db.from("orders").update({ payment_id: payment.id, status: "awaiting_payment" }).eq("id", order.id).in("status", ["new", "confirmed", "awaiting_payment"]).select("id").maybeSingle();
       if (saveError || !linked) throw new Error("Платёж создан, но не связан с заказом. Не повторяйте оплату: обратитесь к Юлии с номером заказа.");
       return { ok: true as const, orderId: order.id, paymentUrl: payment.confirmation.confirmation_url };
     } catch (err) {
@@ -82,7 +82,7 @@ export const manageOrderPayment = createServerFn({ method: "POST" }).middleware(
       const { paymentAdmin, readPaymentCredentials, yookassaRequest } = await import("@/lib/yookassa.server");
       const db = await paymentAdmin();
       const update = async (status: string) => {
-        const { data: changed, error } = await db.from("orders").update({ status }).eq("id", order.id).eq("user_id", context.userId).in("status", ["new", "awaiting_payment"]).select("id").maybeSingle();
+        const { data: changed, error } = await db.from("orders").update({ status }).eq("id", order.id).eq("user_id", context.userId).in("status", ["new", "confirmed", "awaiting_payment"]).select("id").maybeSingle();
         if (error || !changed) throw new Error("Статус заказа изменился. Обновите страницу перед повторной попыткой.");
       };
       if (order.payment_id) {
@@ -108,7 +108,7 @@ export const manageOrderPayment = createServerFn({ method: "POST" }).middleware(
         description: `Картина «${order.artwork_title}»`.slice(0, 128), metadata: { order_id: order.id },
       } });
       if (!payment.id || !payment.confirmation?.confirmation_url) throw new Error("ЮKassa не вернула ссылку. Повторите позже.");
-      const { data: linked, error: pe } = await db.from("orders").update({ payment_id: payment.id, status: "awaiting_payment" }).eq("id", order.id).in("status", ["new", "awaiting_payment"]).select("id").maybeSingle();
+      const { data: linked, error: pe } = await db.from("orders").update({ payment_id: payment.id, status: "awaiting_payment" }).eq("id", order.id).in("status", ["new", "confirmed", "awaiting_payment"]).select("id").maybeSingle();
       if (pe || !linked) throw new Error("Не удалось связать платёж с заказом. Не оплачивайте повторно, обратитесь к Юлии.");
       return { ok: true as const, paymentUrl: payment.confirmation.confirmation_url, message: "Продолжить оплату" };
     } catch (err) { return { ok: false as const, error: err instanceof Error ? err.message : "Не удалось обновить заказ." }; }

@@ -11,7 +11,7 @@ import { useIdentity } from "@/hooks/use-identity";
 import { AccountCard, AccountUnavailable } from "@/components/account-ui";
 
 const schema = z.object({ full_name: z.string().trim().max(100), phone: z.string().trim().max(30), city: z.string().trim().max(100), postal_code: z.string().trim().max(20), address: z.string().trim().max(500) });
-export function AccountProfile() {
+export function AccountProfile({ deliveryAllowed = false }: { deliveryAllowed?: boolean }) {
   const user = useIdentity(); const qc = useQueryClient(); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [note, setNote] = useState("");
   const q = useQuery({ queryKey: ["profile", user?.id], enabled: !!user, queryFn: async () => {
     if (!user) return null; const { data, error } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle(); if (error) throw error; return data as Profile | null;
@@ -19,7 +19,7 @@ export function AccountProfile() {
   const p = q.data ?? EMPTY_PROFILE;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); if (!user) return; setError(""); setNote("");
-    const f = new FormData(e.currentTarget); const v = schema.safeParse(Object.fromEntries(["full_name", "phone", "city", "postal_code", "address"].map((k) => [k, f.get(k) ?? ""])));
+    const f = new FormData(e.currentTarget); const v = schema.safeParse(Object.fromEntries(["full_name", "phone", "city", "postal_code", "address"].map((k) => [k, f.get(k) ?? (k === "city" ? p.city : k === "postal_code" ? p.postal_code : k === "address" ? p.address : "")])));
     if (!v.success) { setError("Проверьте поля."); return; } setBusy(true);
     try { const { error } = await db.from("profiles").upsert({ id: user.id, ...v.data, avatar_url: p.avatar_url }); if (error) throw error; setNote("Данные сохранены"); await Promise.all([qc.invalidateQueries({ queryKey: ["profile"] }), qc.invalidateQueries({ queryKey: ["identity"] }), qc.invalidateQueries({ queryKey: ["purchase-profile"] })]); }
     catch { setError("Не удалось сохранить данные: раздел ещё не подключён к базе."); } finally { setBusy(false); }
@@ -42,13 +42,13 @@ export function AccountProfile() {
       <label className="text-xs">Почта аккаунта<Input value={user?.email ?? ""} readOnly disabled className="mt-1" /></label>
       </div>
      </AccountCard>
-     <AccountCard title="Адрес доставки" hint="Нужен только для доставки купленной картины.">
+     {deliveryAllowed ? <AccountCard title="Адрес доставки" hint="Адрес по умолчанию. Для конкретной покупки нажмите «Указать доставку» в заказе.">
       <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-xs">Город<Input name="city" maxLength={100} defaultValue={p.city} autoComplete="address-level2" className="mt-1" /></label>
       <label className="text-xs">Индекс<Input name="postal_code" maxLength={20} defaultValue={p.postal_code} autoComplete="postal-code" className="mt-1" /></label>
       <label className="text-xs sm:col-span-2">Адрес доставки<Input name="address" maxLength={500} defaultValue={p.address} autoComplete="street-address" className="mt-1" /></label>
       </div>
-     </AccountCard>
+     </AccountCard> : <p className="text-xs leading-6 text-muted-foreground">Адрес доставки можно указать после подтверждения покупки Юлией. Сейчас достаточно ваших контактов.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{note && <p role="status" className="text-sm text-primary">{note}</p>}
       <Button type="submit" disabled={busy || q.isLoading} className="w-fit rounded-full px-6">{busy ? <Loader2 className="animate-spin" /> : <Save />}Сохранить</Button>
     </form><AccountPrivacy /></section>;

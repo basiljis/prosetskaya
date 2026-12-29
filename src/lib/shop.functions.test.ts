@@ -46,7 +46,7 @@ describe("payment order handlers", () => {
     mocks.admin.mockResolvedValue({ from: () => updates }); mocks.creds.mockResolvedValue({});
     mocks.request.mockResolvedValue({ id: base.payment_id, status: "canceled", metadata: { order_id: id }, amount: { currency: "RUB", value: "1000.00" } });
     expect(await callManage({ data: { orderId: id, action: "cancel" }, context: { supabase: { from: () => own }, userId: "buyer" } })).toMatchObject({ ok: true });
-    expect(updates.update).toHaveBeenCalledWith({ status: "cancelled" }); expect(updates.in).toHaveBeenCalledWith("status", ["new", "awaiting_payment"]);
+    expect(updates.update).toHaveBeenCalledWith({ status: "cancelled" }); expect(updates.in).toHaveBeenCalledWith("status", ["new", "confirmed", "awaiting_payment"]);
   });
   it("does not cancel a payment that already succeeded", async () => {
     const own = chain({ data: base, error: null }); const updates = chain({ data: { id }, error: null });

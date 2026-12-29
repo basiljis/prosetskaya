@@ -4,6 +4,7 @@ describe("unfinished orders", () => {
   it("offers actions only before payment or cancellation", () => {
     expect(canManageUnpaidOrder({ status: "awaiting_payment", method: "online" })).toBe(true);
     expect(canManageUnpaidOrder({ status: "new", method: "invoice" })).toBe(true);
+    expect(canManageUnpaidOrder({ status: "confirmed", method: "invoice" })).toBe(true);
     for (const status of ["paid", "completed", "cancelled"]) expect(canManageUnpaidOrder({ status, method: "online" })).toBe(false);
   });
   it("keeps the reservation while a payment may still succeed", () => {

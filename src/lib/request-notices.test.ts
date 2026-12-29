@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 const notify = vi.hoisted(() => vi.fn());
 vi.mock("./smtp.server", () => ({ notifyOwner: notify }));
+import { purchaseSchema } from "./purchase";
 import { submitContact, submitPurchase } from "./request-notices.server";
 const contact = { name: "Посетитель", contact: "+7 900 0000000", message: "Обсудить работу", topic: "Спецпроект: Роспись стен" };
 const purchase = { artworkId: "art", name: "Покупатель", phone: "+7 900 0000000", email: "buyer@example.org", company: "", contactMethod: "phone" as const, messenger: "", city: "Москва", address: "", postalCode: "", comment: "", consent: true as const };
@@ -32,4 +33,13 @@ describe("request notifications", () => {
     expect(notify).toHaveBeenCalledWith(expect.stringContaining("покупку"), expect.stringContaining("Картина из каталога"), "purchase-id");
     expect(rpc).toHaveBeenCalledTimes(1);
   });
+  it("sends only contact fields to the invoice RPC for a new request", async () => {
+    const q = { select: vi.fn(), eq: vi.fn(), single: vi.fn().mockResolvedValue({ data: { title_ru: "Картина" }, error: null }) };
+    q.select.mockReturnValue(q); q.eq.mockReturnValue(q);
+    const rpc = vi.fn().mockResolvedValue({ data: "new-contact-request", error: null });
+    const data = purchaseSchema.parse({ ...purchase, city: "Не передавать", address: "Не передавать", company: "Не передавать" });
+    await submitPurchase(data, { from: () => q, rpc } as unknown as SupabaseClient);
+    expect(rpc).toHaveBeenCalledWith("submit_purchase_request", expect.objectContaining({ _name: "Покупатель", _phone: purchase.phone, _email: purchase.email, _city: "", _address: "", _postal_code: "", _company: "" }));
+  });
+
 });

@@ -1,3 +1,5 @@
+import { AccountOrderDelivery } from "@/components/account-order-delivery";
+import { canAddOrderDelivery, readOrderDelivery } from "@/lib/order-delivery";
 import { AccountOrderActions } from "@/components/account-order-actions";
 import { AccountProfile } from "@/components/account-profile";
 import { AccountEmpty, AccountSummary } from "@/components/account-ui";
@@ -50,7 +52,7 @@ function Account() {
       supabase.from("subscribers").select("subscribed").eq("email", (user.email ?? "").toLowerCase()).maybeSingle(),
     ]);
     if (orders.error || admin.error || sub.error) throw new Error("Не удалось загрузить кабинет.");
-    return { email: user.email, orders: orders.data ?? [], admin: !!admin.data, subscribed: !!sub.data?.subscribed };
+    return { email: user.email, orders: (orders.data ?? []).map((order) => ({ ...order, ...readOrderDelivery(order) })), admin: !!admin.data, subscribed: !!sub.data?.subscribed };
   } });
   const data = q.data;
   const me = useIdentity();
@@ -78,7 +80,7 @@ function Account() {
         <ul>{data?.orders.map((o) => { const w = artworks.find((a) => a.id === o.artwork_id); return <li key={o.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-5 border-b border-border py-5 md:grid-cols-[96px_minmax(0,1fr)_auto]">
           {w ? <img src={w.image} alt={o.artwork_title} className="aspect-square w-full object-contain" /> : <span />}
           <div><p className="font-display text-2xl">{o.artwork_title}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{methodLabel[o.method]} · {new Date(o.created_at).toLocaleDateString("ru-RU")} · {rub(o.amount)}</p></div>
-          <div className="col-start-2 md:col-start-auto md:max-w-60 md:text-right"><p className="inline-block rounded-full border border-primary px-3 py-1 text-xs font-medium text-primary">{statusLabel[o.status] ?? o.status}</p><p className="mt-2 text-xs text-muted-foreground">Обновлён {new Date(o.updated_at).toLocaleString("ru-RU")}</p><AccountOrderActions order={o} /></div>
+          <div className="col-start-2 md:col-start-auto md:max-w-60 md:text-right"><p className="inline-block rounded-full border border-primary px-3 py-1 text-xs font-medium text-primary">{statusLabel[o.status] ?? o.status}</p><p className="mt-2 text-xs text-muted-foreground">Обновлён {new Date(o.updated_at).toLocaleString("ru-RU")}</p><AccountOrderActions order={o} /><AccountOrderDelivery order={o} /></div>
         </li>; })}</ul>
       </TabsContent>
       <TabsContent value="favorites" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0">
@@ -92,7 +94,7 @@ function Account() {
         <label className="mt-5 flex max-w-2xl cursor-pointer items-start gap-3 rounded-lg border border-border p-5 text-sm leading-6"><Checkbox className="mt-0.5" checked={!!data?.subscribed} disabled={!data} onCheckedChange={async (v) => { const { error } = await supabase.rpc("set_my_subscription", { _on: v === true }); if (error) alert("Не удалось изменить подписку"); else void qc.invalidateQueries({ queryKey: ["account"] }); }} /><span>Я даю отдельное согласие на рекламную рассылку о новых работах, выставках и предложениях художницы. Отозвать его можно, сняв эту отметку. <Link to="/marketing-consent" target="_blank" className="underline">Полный текст согласия</Link></span></label>
       </TabsContent>
       <TabsContent value="payment" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0"><h2 className="font-display text-3xl">Оплата и возврат</h2><div className="mt-5 max-w-2xl rounded-lg border border-border p-5"><p className="text-sm leading-7 text-muted-foreground">Условия покупки согласуются в договоре. Для отмены или возврата направьте обращение с номером заказа.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild variant="outline" className="rounded-full"><Link to="/payment-terms">Условия покупки, оплаты и возврата</Link></Button><Button asChild variant="ghost" className="rounded-full"><Link to="/contacts">Написать Юлии</Link></Button></div></div></TabsContent>
-      <TabsContent value="profile" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0"><AccountProfile /></TabsContent>
+      <TabsContent value="profile" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0"><AccountProfile deliveryAllowed={!!data?.orders.some((order) => canAddOrderDelivery(order.status))} /></TabsContent>
       <TabsContent value="interiors" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0"><AccountInteriors liked={liked} /></TabsContent>
     </Tabs>
     {viewer !== null && <ArtworkViewer works={liked} index={viewer} lang="ru" purchaseActions onChange={setViewer} onClose={() => setViewer(null)} />}

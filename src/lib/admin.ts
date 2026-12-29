@@ -1,3 +1,4 @@
+import { readOrderDelivery } from "./order-delivery";
 import { supabase } from "@/lib/backend/client";
 import { collectionMenuPosition, type CollectionMenuPosition } from "@/lib/collection-layout";
 import type { Project } from "@/lib/projects";
@@ -23,7 +24,7 @@ export async function loadAdminData() {
     settings: { ...settings.data, collection_menu_position: collectionMenuPosition(settings.data.collection_menu_position) },
     payment: { shopId: payment.data.yookassa_shop_id, keySaved: Boolean(payment.data.yookassa_secret_key) },
     prices: Object.fromEntries((prices.data ?? []).map((row) => [row.artwork_id, row.price])) as Record<string, number | null>,
-    orders: orders.data ?? [],
+    orders: (orders.data ?? []).map((order) => ({ ...order, ...readOrderDelivery(order) })),
   };
 }
 

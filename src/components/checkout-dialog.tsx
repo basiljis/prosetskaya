@@ -24,15 +24,15 @@ export function CheckoutDialog({ work, price, online, onClose }: { work: Artwork
     if (!user) return null; const { data } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle(); return data as Profile | null;
   } }).data;
   const touched = useRef(new Set<string>());
-  const [details, setDetails] = useState({ name: "", phone: "", email: "", city: "", address: "", postalCode: "" });
+  const [details, setDetails] = useState({ name: "", phone: "", email: "" });
   useEffect(() => {
-    const defaults = { name: profile?.full_name ?? user?.name ?? "", phone: profile?.phone ?? "", email: user?.email ?? "", city: profile?.city ?? "", address: profile?.address ?? "", postalCode: profile?.postal_code ?? "" };
+    const defaults = { name: profile?.full_name ?? user?.name ?? "", phone: profile?.phone ?? "", email: user?.email ?? "" };
     setDetails((previous) => Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, touched.current.has(key) ? previous[key as keyof typeof previous] : value])) as typeof previous);
   }, [profile, user?.id, user?.email, user?.name]);
   const detail = (key: keyof typeof details) => ({ value: details[key], onChange: (e: ChangeEvent<HTMLInputElement>) => { touched.current.add(key); setDetails((previous) => ({ ...previous, [key]: e.target.value })); } });
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); setError("");
-    const parsed = purchaseSchema.safeParse({ artworkId: work.id, name: f.get("name"), phone: f.get("phone"), email: f.get("email"), company: f.get("company"), contactMethod: f.get("contactMethod"), messenger: f.get("messenger"), city: f.get("city"), address: f.get("address"), postalCode: f.get("postalCode"), comment: f.get("comment"), consent: f.get("consent") === "on" });
+    const parsed = purchaseSchema.safeParse({ artworkId: work.id, name: f.get("name"), phone: f.get("phone"), email: f.get("email"), contactMethod: f.get("contactMethod"), messenger: f.get("messenger"), comment: f.get("comment"), consent: f.get("consent") === "on" });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте поля"); return; }
     setBusy(true); const v = parsed.data;
     try {
@@ -59,11 +59,8 @@ export function CheckoutDialog({ work, price, online, onClose }: { work: Artwork
           <label className="text-xs">{en ? "Email" : "Почта"}<Input name="email" type="email" required maxLength={255} {...detail("email")} autoComplete="email" className="mt-1" /></label>
           <label className="text-xs">{en ? "Preferred contact" : "Как связаться"}<select name="contactMethod" className="mt-1 h-9 w-full border border-input bg-background px-2"><option value="phone">{en ? "Phone" : "Телефон"}</option><option value="email">{en ? "Email" : "Почта"}</option><option value="telegram">Telegram</option><option value="whatsapp">WhatsApp</option></select></label>
           <label className="text-xs">{en ? "Messenger contact" : "Контакт в мессенджере"}<Input name="messenger" maxLength={100} placeholder="@username / +7…" className="mt-1" /></label>
-          <label className="text-xs">{en ? "City" : "Город доставки"}<Input name="city" maxLength={100} {...detail("city")} autoComplete="address-level2" className="mt-1" /></label>
-          <label className="text-xs">{en ? "Postal code" : "Индекс"}<Input name="postalCode" maxLength={20} {...detail("postalCode")} autoComplete="postal-code" className="mt-1" /></label>
-          <label className="text-xs sm:col-span-2">{en ? "Delivery address" : "Адрес доставки (если известен)"}<Input name="address" maxLength={500} {...detail("address")} autoComplete="street-address" className="mt-1" /></label>
-          <label className="text-xs sm:col-span-2">{en ? "Company (optional)" : "Компания (для счёта на юрлицо)"}<Input name="company" maxLength={200} className="mt-1" /></label>
           <label className="text-xs sm:col-span-2">{en ? "Comment" : "Комментарий"}<Textarea name="comment" maxLength={1000} rows={2} className="mt-1" /></label>
+          <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">{en ? "Only your contact details are needed now. Delivery details can be added in your account after the purchase is confirmed." : "Сейчас нужны только ваши контакты. Адрес и данные для доставки можно будет указать в кабинете после подтверждения покупки."}</p>
           <label className="flex items-start gap-2 text-xs text-muted-foreground sm:col-span-2"><input name="consent" type="checkbox" required className="mt-0.5" /><span>{en ? "I accept the " : "Согласен(на) с "}<Link to="/data-consent" target="_blank" className="underline">{en ? "personal data processing" : "обработкой персональных данных"}</Link></span></label>
           <p className="text-xs text-muted-foreground sm:col-span-2"><Link to="/payment-terms" target="_blank" className="underline">{en ? "Purchase, payment and refund terms" : "Условия покупки, оплаты и возврата"}</Link></p>
           {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}
