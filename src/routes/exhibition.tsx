@@ -3,7 +3,7 @@ import { EMPTY_SIZE, matchesColors, matchesDimensions } from "@/lib/designer-fil
 import { matchesYear, yearOptions } from "@/lib/year-filter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronLeft, Undo2, ChevronRight, Pause, Play, Layers, Box } from "lucide-react";
+import { ArrowLeft, ChevronLeft, Undo2, ChevronRight, Pause, Play, Layers, Box, Heart } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ArtworkViewer } from "@/components/artwork-viewer";
 import { InquiryDialog } from "@/components/inquiry-dialog";
@@ -11,6 +11,8 @@ import { CheckoutDialog } from "@/components/checkout-dialog";
 import { CollectionFilters } from "@/components/collection-filters";
 import { useShop } from "@/hooks/use-shop";
 import { useProjects } from "@/hooks/use-projects";
+import { useFavorites } from "@/hooks/use-favorites";
+import { exhibitionFavorites } from "@/lib/exhibition-favorites";
 import { useArtworks } from "@/hooks/use-artworks";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -42,6 +44,8 @@ function Exhibition() {
   const [size, setSize] = useState(EMPTY_SIZE);
   const [colors, setColors] = useState<string[]>([]);
   const [years, setYears] = useState<string[]>([]);
+  const favorites = useFavorites();
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [choosePage, setChoosePage] = useState(0);
   const [page, setPage] = useState(0); const [index, setIndex] = useState(-1); const [auto, setAuto] = useState(false);
@@ -53,7 +57,9 @@ function Exhibition() {
   const main = all.filter((w) => !isProjectWork(w));
   const genreTerms = (shop?.genres ?? resolveTerms([], genres)).filter((t) => !t.hidden && main.some((w) => w.genre === t.key));
   const styleTerms = (shop?.styles ?? resolveTerms([], styles)).filter((t) => !t.hidden && main.some((w) => w.style === t.key));
-  const selected = searchWorks(filterByTaxonomy(main.filter((w) => matchesYear(w, years) && matchesDimensions(w, size) && matchesColors(w.id, colors)), genre, style), query);
+  const liked = exhibitionFavorites(main, favorites.ids);
+  const available = onlyFavorites ? liked : main;
+  const selected = searchWorks(filterByTaxonomy(available.filter((w) => matchesYear(w, years) && matchesDimensions(w, size) && matchesColors(w.id, colors)), genre, style), query);
   useEffect(() => {
     setLang(localStorage.getItem("prosetskaya-lang") === "en" ? "en" : "ru");
     try {
@@ -93,19 +99,26 @@ function Exhibition() {
   useEffect(() => { if (!auto || paused) return; const t = window.setInterval(() => go(1), 5000); return () => window.clearInterval(t); });
   const dialogWork = dialog ? works[dialog.i] : undefined;
   const selectedIds = picked.filter((id) => main.some((w) => w.id === id));
-  const ready = ((genre.length + style.length + years.length + colors.length > 0 || Object.values(size).some(Boolean)) && selected.length > 0) || selectedIds.length > 0;
+  const ready = ((genre.length + style.length + years.length + colors.length > 0 || Object.values(size).some(Boolean) || onlyFavorites) && selected.length > 0) || selectedIds.length > 0;
   const launchIds = selectedIds.length ? selectedIds : selected.map((w) => w.id);
-  useEffect(() => { setChoosePage(0); }, [genre, style, query, years, size, colors]);
+  useEffect(() => { setChoosePage(0); }, [genre, style, query, years, size, colors, onlyFavorites]);
+  const openFavorites = () => {
+    if (favorites.signedIn && liked.length) setSelection(liked.map((w) => w.id), ["Избранное", "Favourites"]);
+    else { setAuto(false); setOnlyFavorites(true); setPicked([]); setChoosing(true); }
+  };
   return <main className="fixed inset-0 bg-background text-foreground">
     {!choosing && works.length > 0 && <Suspense fallback={<p className="grid h-full place-items-center text-sm">{ru ? "Готовим зал…" : "Preparing the hall…"}</p>}>
       <div className="absolute inset-0"><VirtualGallery key={`${ids?.[0]}:${page}`} works={works} lang={lang} index={index} distance={distance} resetKey={resetKey} paused={paused} hallName={hallName} onIndex={(i, a) => { setIndex(i); setAuto(false); if (a === "inquiry" || a === "checkout") setDialog({ action: a, i }); else { setViewerAction(a); setViewerIndex(i); } }} /></div>
     </Suspense>}
     <header className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3 md:p-6">
       <Button asChild variant="editorial" className="bg-background/90 px-3 text-xs"><Link to="/" hash="works"><ArrowLeft />{ru ? "В коллекцию" : "Collection"}</Link></Button>
-      {!choosing && <div className="flex min-w-0 flex-wrap gap-2"><Select value="selection" onValueChange={(v) => { const h = halls.find((h) => h.key === v); if (h) setSelection(h.ids, h.names); }}><SelectTrigger className="h-9 w-44 bg-background/90 text-xs" aria-label={ru ? "Выбрать зал" : "Choose hall"}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="selection">{hallName}</SelectItem>{halls.map((h) => <SelectItem key={h.key} value={h.key}>{h.label} · {h.ids.length}</SelectItem>)}</SelectContent></Select><Button variant="outline" size="sm" className="bg-background" onClick={() => { setAuto(false); setChoosing(true); }}><Layers />{ru ? "Выбрать работы" : "Choose artworks"}</Button></div>}
+      <Button variant="outline" size="sm" className="shrink-0 rounded-full bg-background/90" onClick={openFavorites} disabled={favorites.loading} title={ru ? "Смотреть избранное" : "View favourites"}><Heart /><span className="hidden sm:inline">{ru ? "Избранное" : "Favourites"}</span><span>{liked.length}</span></Button>
+      {!choosing && <div className="flex min-w-0 flex-wrap gap-2"><Select value="selection" onValueChange={(v) => { if (v === "favorites") { openFavorites(); return; } const h = halls.find((h) => h.key === v); if (h) setSelection(h.ids, h.names); }}><SelectTrigger className="h-9 w-44 bg-background/90 text-xs" aria-label={ru ? "Выбрать зал" : "Choose hall"}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="selection">{hallName}</SelectItem><SelectItem value="favorites" disabled={!favorites.signedIn || !liked.length}>{ru ? "Избранное" : "Favourites"} · {liked.length}</SelectItem>{halls.map((h) => <SelectItem key={h.key} value={h.key}>{h.label} · {h.ids.length}</SelectItem>)}</SelectContent></Select><Button variant="outline" size="sm" className="bg-background" onClick={() => { setAuto(false); setChoosing(true); }}><Layers />{ru ? "Выбрать работы" : "Choose artworks"}</Button></div>}
     </header>
     {(choosing || (ids !== null && !works.length)) && <div className="flex h-full items-start justify-center overflow-y-auto px-5 pb-10 pt-24 md:px-10"><section className="w-full max-w-[1520px]">
       <h1 className="font-display text-4xl">{ru ? "Виртуальная выставка" : "Virtual exhibition"}</h1>
+      <div className="mt-5 flex flex-wrap items-center gap-3"><Button variant={onlyFavorites ? "default" : "outline"} size="sm" className="rounded-full" aria-pressed={onlyFavorites} onClick={() => { setOnlyFavorites(!onlyFavorites); setPicked([]); }}><Heart />{ru ? "Только избранное" : "Favourites only"} · {liked.length}</Button>{favorites.signedIn && liked.length > 0 && <Button variant="outline" size="sm" className="rounded-full" onClick={openFavorites}>{ru ? "Смотреть всё избранное" : "View all favourites"}</Button>}</div>
+      {onlyFavorites && <p className="mt-4 text-sm text-muted-foreground" role="status">{favorites.loading ? (ru ? "Загружаем избранное…" : "Loading favourites…") : favorites.error ? (ru ? "Не удалось загрузить избранное. Попробуйте снова." : "Could not load favourites. Try again.") : !favorites.signedIn ? <>{ru ? "Войдите, чтобы посмотреть сохранённые картины. " : "Sign in to view saved paintings. "}<Link to="/auth" search={{ redirect: "/exhibition" }} className="underline">{ru ? "Войти" : "Sign in"}</Link></> : !liked.length ? (ru ? "В избранном пока нет картин для этого зала. Добавьте их сердечком рядом с названием в коллекции." : "No favourites for this hall yet. Save paintings with the heart beside their title in the collection.") : (ru ? "Можно выбрать отдельные картины или открыть всё избранное." : "Choose individual paintings or view all favourites.")}</p>}
       <div className="mt-8"><CollectionFilters position="top" lang={lang} genreTerms={genreTerms} styleTerms={styleTerms} genre={genre} style={style} onGenre={setGenre} onStyle={setStyle} query={query} onQuery={setQuery} years={yearOptions(main)} selectedYears={years} onYears={setYears} extra={<DesignerFilters size={size} onSize={setSize} colors={colors} onColors={setColors} lang={lang} />} /></div>
       <div className="mt-6 flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{ru ? "Работ" : "Artworks"}: {launchIds.length}</span><Button disabled={!ready} onClick={() => setSelection(launchIds, (["ru", "en"] as const).map((l) => [...genreTerms.filter((t) => genre.includes(t.key)), ...styleTerms.filter((t) => style.includes(t.key))].map((t) => t[l]).concat(years).join(" · ") || (l === "ru" ? "Выбранные картины" : "Selected artworks")))}><Box />{ru ? "Войти в зал" : "Enter gallery"}</Button></div>
       <div className="mt-5 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setPicked([...new Set([...picked, ...selected.map((w) => w.id)])])}>{ru ? "Выбрать предложенные" : "Select suggested"}</Button><Button variant="editorial" size="sm" onClick={() => setPicked([])}>{ru ? "Снять выбор" : "Clear selection"}</Button><span className="py-2 text-xs text-muted-foreground">{ru ? "Выбрано" : "Selected"}: {selectedIds.length}</span></div>

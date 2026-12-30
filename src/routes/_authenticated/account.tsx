@@ -4,7 +4,7 @@ import { AccountOrderActions } from "@/components/account-order-actions";
 import { AccountProfile } from "@/components/account-profile";
 import { AccountEmpty, AccountSummary } from "@/components/account-ui";
 import { useIdentity } from "@/hooks/use-identity";
-import { CreditCard, Heart, Mail, Package, Sofa, UserRound } from "lucide-react";
+import { Box, CreditCard, Heart, Mail, Package, Sofa, UserRound } from "lucide-react";
 import { AccountInteriors } from "@/components/account-interiors";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/backend/client";
 import { SimplePage } from "@/components/simple-page";
 import { useArtworks } from "@/hooks/use-artworks";
+import { exhibitionFavorites } from "@/lib/exhibition-favorites";
+import { isProjectWork } from "@/lib/directions";
 import { useFavorites } from "@/hooks/use-favorites";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ArtworkViewer } from "@/components/artwork-viewer";
@@ -39,6 +41,7 @@ function Account() {
   const artworks = useArtworks();
   const fav = useFavorites();
   const liked = artworks.filter((w) => fav.ids.has(w.id));
+  const hallFavorites = exhibitionFavorites(artworks.filter((w) => !isProjectWork(w)), fav.ids);
   const [viewer, setViewer] = useState<number | null>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -84,7 +87,7 @@ function Account() {
         </li>; })}</ul>
       </TabsContent>
       <TabsContent value="favorites" className="mt-8 min-h-[420px] w-full min-w-0 md:col-start-2 md:row-start-1 md:mt-0">
-        <h2 className="mb-5 font-display text-3xl">Избранное</h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-3xl">Избранное</h2>{hallFavorites.length > 0 && <Button asChild variant="outline" className="rounded-full"><Link to="/exhibition" onClick={() => { sessionStorage.setItem("prosetskaya-exhibition", JSON.stringify(hallFavorites.map((w) => w.id))); sessionStorage.setItem("prosetskaya-exhibition-name", JSON.stringify(["Избранное", "Favourites"])); }}><Box />Смотреть в виртуальной галерее</Link></Button>}</div>
         {liked.length === 0 ? <AccountEmpty icon={<Heart />} title="В избранном пока пусто" text="Нажмите на сердечко рядом с названием картины — она сохранится здесь, и её можно будет примерить в своём интерьере." action={<Button asChild variant="outline" className="rounded-full"><Link to="/" hash="works">Выбрать картины</Link></Button>} /> : <ul className="grid grid-cols-2 gap-5 md:grid-cols-4 xl:grid-cols-5">{liked.map((w, i) => <li key={w.id}>
           <Button variant="artwork" onClick={() => setViewer(i)} className="h-auto w-full p-0" title={`Открыть ${w.ru}`}><img src={w.image} alt={w.ru} loading="lazy" className="aspect-[4/5] w-full object-contain" /></Button>
           <div className="mt-2 flex items-start justify-between gap-2"><p className="text-sm">{w.ru}</p><FavoriteButton id={w.id} lang="ru" /></div><p className="text-xs text-muted-foreground">{[w.year, w.size].filter(Boolean).join(" · ")}</p>

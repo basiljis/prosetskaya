@@ -7,7 +7,8 @@ export function useFavorites() {
   const q = useQuery({ queryKey: ["favorites"], queryFn: async () => {
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return { signedIn: false, ids: new Set<string>() };
-    const { data } = await supabase.from("favorites").select("artwork_id").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("favorites").select("artwork_id").order("created_at", { ascending: false });
+    if (error) throw error;
     return { signedIn: true, ids: new Set((data ?? []).map((r) => r.artwork_id)) };
   }, staleTime: 60_000 });
   const toggle = async (id: string) => {
@@ -18,5 +19,5 @@ export function useFavorites() {
     const { error } = has ? await supabase.from("favorites").delete().eq("artwork_id", id) : await supabase.from("favorites").insert({ artwork_id: id });
     if (error) void qc.invalidateQueries({ queryKey: ["favorites"] });
   };
-  return { ids: q.data?.ids ?? new Set<string>(), signedIn: !!q.data?.signedIn, toggle };
+  return { loading: q.isPending, error: q.isError, ids: q.data?.ids ?? new Set<string>(), signedIn: !!q.data?.signedIn, toggle };
 }
